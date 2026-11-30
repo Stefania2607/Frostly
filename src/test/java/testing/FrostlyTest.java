@@ -934,8 +934,9 @@ class FrostlyTest {
     }
 
     @Test
-    void testModalitaDemoNonApreDatabase() {
+    void testModalitaDemoNonApreDatabase() throws FrostlyException {
         SessionManager.getInstance().setModalita(util.ModalitaEsecuzione.DEMO);
-        assertThrows(FrostlyException.class, () -> dao.ConnectionManager.getInstance().getConnection());
+        dao.ConnectionManager cm = dao.ConnectionManager.getInstance();
+        assertThrows(FrostlyException.class, cm::getConnection);
     }
 }
