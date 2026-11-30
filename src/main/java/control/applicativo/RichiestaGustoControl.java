@@ -9,23 +9,20 @@ import dao.UtenteDAO;
 import frostly.exception.DatiNonValidiException;
 import frostly.exception.FrostlyException;
 import frostly.exception.RisorsaNonTrovataException;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import model.Cliente;
 import model.Ingrediente;
-import model.Notifica;
 import model.RichiestaGustoPersonalizzato;
 
 /**
  * Controller applicativo STATELESS per il Caso d'Uso UC3:
  * Richiesta Gusto Personalizzato da parte del Cliente e valutazione/produzione
  * da parte del Maestro Gelataio.
+ * Collega il ConcreteObserver (NotificaRichiestaGustoObserver) al ConcreteSubject
+ * (RichiestaGustoPersonalizzato) secondo il Design Pattern GoF Observer.
  */
 public class RichiestaGustoControl {
-
-    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
 
     private final RichiestaGustoDAO richiestaGustoDAO;
     private final IngredienteDAO ingredienteDAO;
@@ -65,14 +62,14 @@ public class RichiestaGustoControl {
                 beanInput.getDataRitiroDesiderata(),
                 beanInput.getNoteCliente() != null ? beanInput.getNoteCliente() : "");
 
-        richiestaGustoDAO.salvaRichiestaGusto(nuovaRichiesta);
-        notificaDAO.inviaNotifica(new Notifica(
-                utenteDAO.getMaestroGelataio().getEmail(),
-                "Nuova Richiesta Gusto Personalizzato",
-                cliente.getNome() + " " + cliente.getCognome() + " ha richiesto '"
-                        + nuovaRichiesta.getNomeGustoProposto() + "' (" + nuovaRichiesta.getQuantitaRichiestaKg()
-                        + " kg) con " + ingrediente.getNome() + " per " + nuovaRichiesta.getDataRitiroDesiderata() + ".",
-                oraCorrente()));
+        NotificaRichiestaGustoObserver observer = creaNotificaObserver(nuovaRichiesta, false);
+        nuovaRichiesta.attach(observer);
+        try {
+            richiestaGustoDAO.salvaRichiestaGusto(nuovaRichiesta);
+            nuovaRichiesta.registraInvio();
+        } finally {
+            nuovaRichiesta.detach(observer);
+        }
 
         return convertiInBean(nuovaRichiesta);
     }
@@ -86,25 +83,15 @@ public class RichiestaGustoControl {
 
         // Consuma la quantita' dall'Entity Ingrediente (puo' lanciare IngredienteEsauritoException!)
         ing.consuma(fabbisogno);
-        richiesta.approva(messaggioPerCliente);
 
-        ingredienteDAO.aggiornaIngrediente(ing);
-        richiestaGustoDAO.salvaRichiestaGusto(richiesta);
-
-        notificaDAO.inviaNotifica(new Notifica(
-                richiesta.getCliente().getEmail(),
-                "Gusto Personalizzato Approvato!",
-                "Il Maestro Gelataio ha approvato il tuo gusto '" + richiesta.getNomeGustoProposto()
-                        + "' per " + richiesta.getDataRitiroDesiderata() + ". Messaggio: " + messaggioPerCliente,
-                oraCorrente()));
-
-        if (ing.isSottoSoglia()) {
-            notificaDAO.inviaNotifica(new Notifica(
-                    utenteDAO.getMaestroGelataio().getEmail(),
-                    "Allerta Magazzino Sotto Soglia",
-                    "L'ingrediente '" + ing.getNome() + "' e' sceso a " + ing.getQuantitaDisponibile()
-                            + " " + ing.getUnitaMisura() + " (soglia: " + ing.getSogliaMinima() + ").",
-                    oraCorrente()));
+        NotificaRichiestaGustoObserver observer = creaNotificaObserver(richiesta, true);
+        richiesta.attach(observer);
+        try {
+            richiesta.approva(messaggioPerCliente);
+            ingredienteDAO.aggiornaIngrediente(ing);
+            richiestaGustoDAO.salvaRichiestaGusto(richiesta);
+        } finally {
+            richiesta.detach(observer);
         }
 
         return convertiInBean(richiesta);
@@ -126,17 +113,15 @@ public class RichiestaGustoControl {
         ing.consuma(fabbisogno);
 
         String nota = "Approvato dopo rifornimento urgente ingrediente. Pronto per: " + nuovaDataStimata;
-        richiesta.approva(nota);
-
-        ingredienteDAO.aggiornaIngrediente(ing);
-        richiestaGustoDAO.salvaRichiestaGusto(richiesta);
-
-        notificaDAO.inviaNotifica(new Notifica(
-                richiesta.getCliente().getEmail(),
-                "Gusto Personalizzato Approvato (Con Rifornimento)",
-                "Il tuo gusto '" + richiesta.getNomeGustoProposto()
-                        + "' e' stato confermato! Data aggiornata: " + nuovaDataStimata,
-                oraCorrente()));
+        NotificaRichiestaGustoObserver observer = creaNotificaObserver(richiesta, false);
+        richiesta.attach(observer);
+        try {
+            richiesta.approva(nota);
+            ingredienteDAO.aggiornaIngrediente(ing);
+            richiestaGustoDAO.salvaRichiestaGusto(richiesta);
+        } finally {
+            richiesta.detach(observer);
+        }
 
         return convertiInBean(richiesta);
     }
@@ -145,17 +130,22 @@ public class RichiestaGustoControl {
             throws FrostlyException {
         RichiestaGustoPersonalizzato richiesta = trovaRichiestaEntity(codiceRichiesta);
 
-        richiesta.rifiuta(motivoRifiuto);
-        richiestaGustoDAO.salvaRichiestaGusto(richiesta);
-
-        notificaDAO.inviaNotifica(new Notifica(
-                richiesta.getCliente().getEmail(),
-                "Richiesta Gusto Non Approvata",
-                "La richiesta per il gusto '" + richiesta.getNomeGustoProposto()
-                        + "' e' stata rifiutata. Motivo: " + motivoRifiuto,
-                oraCorrente()));
+        NotificaRichiestaGustoObserver observer = creaNotificaObserver(richiesta, false);
+        richiesta.attach(observer);
+        try {
+            richiesta.rifiuta(motivoRifiuto);
+            richiestaGustoDAO.salvaRichiestaGusto(richiesta);
+        } finally {
+            richiesta.detach(observer);
+        }
 
         return convertiInBean(richiesta);
+    }
+
+    private NotificaRichiestaGustoObserver creaNotificaObserver(RichiestaGustoPersonalizzato richiesta,
+                                                                boolean controllaSottoSoglia) {
+        String emailMaestro = utenteDAO.getMaestroGelataio().getEmail();
+        return new NotificaRichiestaGustoObserver(richiesta, notificaDAO, emailMaestro, controllaSottoSoglia);
     }
 
     public List<RichiestaGustoBean> visualizzaTutteRichieste() {
@@ -199,11 +189,8 @@ public class RichiestaGustoControl {
             b.setStato(r.getStato().name());
             b.setRispostaMaestro(r.getRispostaMaestro());
         } catch (DatiNonValidiException ignored) {
+            // I dati provengono da un'entita' gia' validata in persistenza
         }
         return b;
-    }
-
-    private String oraCorrente() {
-        return "Oggi " + LocalTime.now().format(TIME_FMT);
     }
 }

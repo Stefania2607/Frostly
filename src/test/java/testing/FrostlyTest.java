@@ -912,4 +912,24 @@ class FrostlyTest {
         model.Gusto gustoScarso = new model.Gusto("Vaniglia Test", "Delicato", "Latte", 22.0, ricettaScarsa);
         assertFalse(menuCtrl.haScorteSufficientiPerProdotto(gustoScarso, List.of(scarso)));
     }
+
+    @Test
+    void testObserverSuRichiestaGustoPersonalizzato() {
+        model.Cliente cli = new model.Cliente("Elena", "Bianchi", "elena@test.it", "pass");
+        model.Ingrediente ing = new model.Ingrediente("Nocciola Test", 5.0, 1.0, "Kg");
+        model.RichiestaGustoPersonalizzato subject = new model.RichiestaGustoPersonalizzato(
+                "REQ-OBS", cli, "Nocciola Gold", ing, 1.0, "Domenica", "Extra croccante");
+
+        final int[] notificheRicevute = {0};
+        model.Observer observerTest = () -> notificheRicevute[0]++;
+
+        subject.attach(observerTest);
+        subject.registraInvio();
+        subject.approva("Pronto domenica!");
+        assertEquals(2, notificheRicevute[0]);
+
+        subject.detach(observerTest);
+        subject.rifiuta("Test dopo detach");
+        assertEquals(2, notificheRicevute[0]);
+    }
 }

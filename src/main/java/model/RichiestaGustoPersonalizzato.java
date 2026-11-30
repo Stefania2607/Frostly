@@ -4,8 +4,9 @@ package model;
  * Entity che rappresenta una richiesta di Gusto Personalizzato inviata da un Cliente
  * e valutata dal Maestro Gelataio.
  * Mantiene il puntatore diretto al Cliente e all'Ingrediente principale richiesto.
+ * Svolge inoltre il ruolo di ConcreteSubject nel Design Pattern GoF Observer.
  */
-public class RichiestaGustoPersonalizzato {
+public class RichiestaGustoPersonalizzato extends Subject {
 
     private String codiceRichiesta;
     private Cliente cliente;
@@ -31,19 +32,27 @@ public class RichiestaGustoPersonalizzato {
         this.rispostaMaestro = "";
     }
 
+    public void registraInvio() {
+        this.stato = StatoRichiesta.IN_ATTESA;
+        notifyObservers();
+    }
+
     public void approva(String messaggioMaestro) {
         this.stato = StatoRichiesta.APPROVATA;
         this.rispostaMaestro = messaggioMaestro;
+        notifyObservers();
     }
 
     public void rifiuta(String motivazioneRifiuto) {
         this.stato = StatoRichiesta.RIFIUTATA;
         this.rispostaMaestro = motivazioneRifiuto;
+        notifyObservers();
     }
 
     public void segnaComePronta(String dettaglioRitiro) {
         this.stato = StatoRichiesta.COMPLETATA;
         this.rispostaMaestro = dettaglioRitiro;
+        notifyObservers();
     }
 
     public String getCodiceRichiesta() {
