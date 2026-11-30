@@ -893,4 +893,23 @@ class FrostlyTest {
         SessionManager.getInstance().logout();
         assertThrows(OperazioneNonAutorizzataException.class, () -> new LoginControl().eliminaProfiloDipendente("mario@frostly.it"));
     }
+
+    @Test
+    void testRicettaVerificaDisponibilitaIngredienti() {
+        model.Ingrediente pistacchio = new model.Ingrediente("Pistacchio Test", 2.0, 0.5, "Kg");
+        model.Ricetta ricetta = new model.Ricetta("Ricetta Pistacchio", "Mantecazione artigianale");
+        ricetta.aggiungiIngrediente(pistacchio, 1.5);
+        model.Gusto gusto = new model.Gusto("Pistacchio Test", "Cremoso", "Frutta a guscio", 26.0, ricetta);
+
+        GestioneMenuControl menuCtrl = new GestioneMenuControl();
+        assertTrue(ricetta.verificaDisponibilitaIngredienti(1));
+        assertFalse(ricetta.verificaDisponibilitaIngredienti(2));
+        assertTrue(menuCtrl.haScorteSufficientiPerProdotto(gusto, List.of(pistacchio)));
+
+        model.Ingrediente scarso = new model.Ingrediente("Vaniglia Test", 0.2, 0.5, "Kg");
+        model.Ricetta ricettaScarsa = new model.Ricetta("Ricetta Vaniglia", "Mantecazione");
+        ricettaScarsa.aggiungiIngrediente(scarso, 1.0);
+        model.Gusto gustoScarso = new model.Gusto("Vaniglia Test", "Delicato", "Latte", 22.0, ricettaScarsa);
+        assertFalse(menuCtrl.haScorteSufficientiPerProdotto(gustoScarso, List.of(scarso)));
+    }
 }
