@@ -179,7 +179,12 @@ public class CheckoutControlGrafico {
 
             if (esito.isSuccesso()) {
                 try {
-                    ScontrinoBean scontrino = finalizzaOrdinePagato(datiConfermati, esito);
+                    String nomeCliente = SessionManager.getInstance().getNomeUtenteLoggato();
+                    ScontrinoBean scontrino = ordiniControl.finalizzaOrdinePagato(
+                            ordineVerifica, datiConfermati, esito, nomeCliente);
+                    ScontrinoDigitaleService.getInstance().registraScontrino(
+                            scontrino, ScontrinoHtmlFormatter::costruisciHtmlScontrino);
+                    onOrdineCompletato.run();
                     Platform.runLater(() -> RicevutaPagamentoView.mostraRicevuta(
                             owner, esito, scontrino.getCodiceOrdine(), scontrino.getUrlScontrino()));
                 } catch (FrostlyException exOrdine) {
@@ -202,32 +207,5 @@ public class CheckoutControlGrafico {
         } catch (FrostlyException e) {
             throw new IllegalArgumentException(e.getMessage(), e);
         }
-    }
-
-    private ScontrinoBean finalizzaOrdinePagato(DatiConsegnaBean datiConfermati, EsitoPagamentoBean esito) throws FrostlyException {
-        carrello.setModalitaConsegna(datiConfermati.getTipoConsegna().getLabel());
-        carrello.setFasciaOraria(datiConfermati.getOrarioRichiesto());
-        carrello.setIndirizzoONote(datiConfermati.costruisciStringaRiepilogoConsegna()
-                + " [Transazione Online: " + esito.getCodiceTransazione() + " • " + esito.getCircuito() + " " + esito.getCartaMascherata() + "]");
-
-        String email = SessionManager.getInstance().getEmailUtenteLoggato();
-        String nomeCliente = SessionManager.getInstance().getNomeUtenteLoggato();
-        OrdineBean bean = GestoreCarrello.costruisciOrdineBean(carrello, email);
-        OrdineBean confermato = new OrdiniControl().effettuaPreOrdine(bean);
-
-        ScontrinoBean scontrino = new ScontrinoBean();
-        scontrino.setCodiceOrdine(confermato.getCodiceOrdine());
-        scontrino.setCodiceTransazione(esito.getCodiceTransazione());
-        scontrino.setNomeCliente(nomeCliente != null && !nomeCliente.isBlank() ? nomeCliente : email);
-        scontrino.setDataOra(esito.getDataOra());
-        scontrino.setModalitaConsegna(datiConfermati.costruisciStringaRiepilogoConsegna());
-        scontrino.setDettaglioProdotti(confermato.getDescrizioneCompleta());
-        scontrino.setImportoTotale(esito.getImporto());
-        scontrino.setCircuito(esito.getCircuito());
-        scontrino.setCartaMascherata(esito.getCartaMascherata());
-        ScontrinoDigitaleService.getInstance().registraScontrino(scontrino, ScontrinoHtmlFormatter::costruisciHtmlScontrino);
-
-        onOrdineCompletato.run();
-        return scontrino;
     }
 }

@@ -1,9 +1,12 @@
 package control.applicativo;
 
 import bean.CarrelloBean;
+import bean.DatiConsegnaBean;
+import bean.EsitoPagamentoBean;
 import bean.GustoBean;
 import bean.OrdineBean;
 import bean.RiepilogoOrdiniStaffBean;
+import bean.ScontrinoBean;
 import bean.VaschettaItemBean;
 import dao.DAOFactory;
 import dao.GustoDAO;
@@ -715,5 +718,37 @@ public class OrdiniControl {
         bean.setImmagineUrl(g.getImmagineUrl());
         scelti.add(bean);
         return true;
+    }
+
+    /**
+     * Finalizza un ordine gia' pagato online: associa i riferimenti della transazione all'ordine,
+     * persiste l'ordine tramite effettuaPreOrdine(...) e costruisce la ScontrinoBean di risposta.
+     */
+    public ScontrinoBean finalizzaOrdinePagato(OrdineBean ordineBean,
+                                               DatiConsegnaBean datiConfermati,
+                                               EsitoPagamentoBean esito,
+                                               String nomeCliente) throws FrostlyException {
+        if (ordineBean == null || datiConfermati == null || esito == null) {
+            throw new DatiNonValidiException("Dati incompleti per la finalizzazione dell'ordine pagato.");
+        }
+        String riepilogoConsegna = datiConfermati.costruisciStringaRiepilogoConsegna();
+        ordineBean.setDataRitiro(riepilogoConsegna
+                + " [Transazione Online: " + esito.getCodiceTransazione()
+                + " • " + esito.getCircuito() + " " + esito.getCartaMascherata() + "]");
+
+        OrdineBean confermato = effettuaPreOrdine(ordineBean);
+
+        String email = ordineBean.getEmailCliente();
+        ScontrinoBean scontrino = new ScontrinoBean();
+        scontrino.setCodiceOrdine(confermato.getCodiceOrdine());
+        scontrino.setCodiceTransazione(esito.getCodiceTransazione());
+        scontrino.setNomeCliente(nomeCliente != null && !nomeCliente.isBlank() ? nomeCliente : email);
+        scontrino.setDataOra(esito.getDataOra());
+        scontrino.setModalitaConsegna(riepilogoConsegna);
+        scontrino.setDettaglioProdotti(confermato.getDescrizioneCompleta());
+        scontrino.setImportoTotale(esito.getImporto());
+        scontrino.setCircuito(esito.getCircuito());
+        scontrino.setCartaMascherata(esito.getCartaMascherata());
+        return scontrino;
     }
 }
