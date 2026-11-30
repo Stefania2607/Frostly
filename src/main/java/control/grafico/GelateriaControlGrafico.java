@@ -33,7 +33,7 @@ import view.CrepeConfiguratoreView;
 import view.VetrinaMenuView;
 
 /**
- * Controller Grafico JavaFX principale per la schermata del Cliente ('cliente.fxml', 'cliente_gui2.fxml').
+ * Controller Grafico JavaFX principale per la schermata del Cliente ('cliente.fxml').
  * Coordina la navigazione del catalogo prodotti per macro-categorie, delegando:
  * - la composizione della vaschetta a {@link VaschettaControlGrafico}
  * - il checkout, pagamento online e scontrino QR a {@link CheckoutControlGrafico}
@@ -46,8 +46,11 @@ public class GelateriaControlGrafico {
             "Gelati", "Crepes", "Panna", "Cioccolate calde", "Bevande", "Caffetteria", "Biscotti", "Crostate", "Tisane");
 
     @FXML private Label lblIntestazione;
+    @FXML private Label lblModalitaCliente;
     @FXML private Label lblEsito;
     @FXML private Button btnApriCarrello;
+    @FXML private javafx.scene.layout.StackPane headerClienteBar;
+    @FXML private javafx.scene.image.ImageView imgHeaderPanorama;
 
     @FXML private HBox boxCategorieCliente;
     @FXML private VBox boxGustiDisponibili;
@@ -111,10 +114,14 @@ public class GelateriaControlGrafico {
 
     @FXML
     public void initialize() {
+        String nomeUtente = SessionManager.getInstance().getNomeUtenteLoggato();
         if (lblIntestazione != null) {
-            lblIntestazione.setText("Cliente: " + SessionManager.getInstance().getNomeUtenteLoggato()
-                    + " | Modalita': " + SessionManager.getInstance().getModalita());
+            lblIntestazione.setText(nomeUtente != null && !nomeUtente.isBlank() ? nomeUtente : "Ospite");
         }
+        if (lblModalitaCliente != null) {
+            lblModalitaCliente.setText("Modalità " + SessionManager.getInstance().getModalita());
+        }
+        inizializzaSfondoHeader();
 
         ClienteMenuView.configuraCelleMieiOrdini(listaMieiOrdini);
         view.ChatOrdineView.configuraListaChat(listaChatCliente, false, this::aggiornaMieiOrdini);
@@ -169,6 +176,33 @@ public class GelateriaControlGrafico {
 
         aggiornaVistaCliente();
         aggiornaStatoCarrello();
+    }
+
+    private void inizializzaSfondoHeader() {
+        if (headerClienteBar == null || imgHeaderPanorama == null) {
+            return;
+        }
+        java.net.URL url = getClass().getResource("/provenza_banner.png");
+        if (url != null) {
+            imgHeaderPanorama.setImage(new javafx.scene.image.Image(url.toExternalForm(), true));
+        }
+        javafx.scene.shape.Rectangle clip = new javafx.scene.shape.Rectangle();
+        clip.setArcWidth(32);
+        clip.setArcHeight(32);
+        clip.widthProperty().bind(headerClienteBar.widthProperty());
+        clip.heightProperty().bind(headerClienteBar.heightProperty());
+        imgHeaderPanorama.setClip(clip);
+        imgHeaderPanorama.fitWidthProperty().bind(headerClienteBar.widthProperty());
+        imgHeaderPanorama.fitHeightProperty().bind(headerClienteBar.heightProperty());
+
+        headerClienteBar.widthProperty().addListener((obs, oldW, newW) -> {
+            double w = newW.doubleValue();
+            boolean visibile = w >= 860;
+            imgHeaderPanorama.setVisible(visibile);
+            if (visibile) {
+                imgHeaderPanorama.setOpacity(w >= 1020 ? 0.28 : 0.16);
+            }
+        });
     }
 
     public CarrelloBean getCarrello() {
@@ -401,6 +435,7 @@ public class GelateriaControlGrafico {
         aggiornaVistaCliente();
         aggiornaStatoCarrello();
     }
+
     private void aggiornaMieiOrdini() {
         String email = SessionManager.getInstance().getEmailUtenteLoggato();
         OrdiniControl ctrl = new OrdiniControl();

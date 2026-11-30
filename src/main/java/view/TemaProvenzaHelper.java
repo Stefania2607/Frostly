@@ -9,12 +9,10 @@ import javafx.scene.Scene;
 import javafx.scene.control.ButtonBase;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.paint.Color;
-import util.SessionManager;
 
 /**
- * Helper che converte automaticamente gli stili scuri dei pop-up e delle finestre modali
- * nel tema chiaro Provenza (crema e lavanda) quando la GUI 2 è attiva.
- * In GUI 1 non applica alcuna modifica.
+ * Helper che converte automaticamente eventuali stili residui dei pop-up e delle finestre modali
+ * nel tema chiaro Provenza (crema e lavanda) di Frostly.
  */
 public final class TemaProvenzaHelper {
 
@@ -29,11 +27,11 @@ public final class TemaProvenzaHelper {
     }
 
     public static void applicaSeGui2(Scene scene) {
-        if (!SessionManager.getInstance().isGui2Attiva() || scene == null) {
+        if (scene == null) {
             return;
         }
         scene.setFill(Color.web("#fbf6f1"));
-        URL css = TemaProvenzaHelper.class.getResource("/style_gui2.css");
+        URL css = TemaProvenzaHelper.class.getResource("/style.css");
         if (css != null) {
             String ext = css.toExternalForm();
             if (!scene.getStylesheets().contains(ext)) {
@@ -46,7 +44,7 @@ public final class TemaProvenzaHelper {
     }
 
     public static void applicaSeGui2(Node root) {
-        if (!SessionManager.getInstance().isGui2Attiva() || root == null) {
+        if (root == null) {
             return;
         }
         applicaRicorsivo(root, true);

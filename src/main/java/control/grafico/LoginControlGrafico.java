@@ -1,10 +1,17 @@
 package control.grafico;
 
+import bean.GustoBean;
 import bean.LoginBean;
 import control.applicativo.GestioneMenuControl;
 import control.applicativo.LoginControl;
 import frostly.exception.FrostlyException;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import javafx.application.Application;
 import javafx.collections.FXCollections;
 import javafx.fxml.FXML;
@@ -12,33 +19,32 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.FlowPane;
-import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import util.ModalitaEsecuzione;
 import util.SessionManager;
+import view.CatalogoProvenzaGui2View;
 import view.RecensioniPubblicheView;
 import view.VetrinaMenuView;
 
 /**
- * Controller Grafico JavaFX collegato a 'login.fxml', 'registrazione.fxml' e 'menu_pubblico.fxml'.
- * Gestisce Log In, Registrazione e consultazione libera del Menu Vetrina senza autenticazione.
- * Decomposizione rigorosa BCE: nessuna estetica nel controller grafico; il rendering è delegato a VetrinaMenuView.
+ * Controller Grafico JavaFX collegato a 'login.fxml', 'registrazione.fxml', 'menu_pubblico.fxml' e 'recensioni_pubbliche.fxml'.
+ * Gestisce Log In, Registrazione e consultazione libera del Menu e delle Recensioni senza autenticazione.
  */
 public class LoginControlGrafico extends Application {
+
+    private static final List<String> ORDINE_CATEGORIE = Arrays.asList(
+            "Gelati", "Crepes", "Panna", "Cioccolate calde", "Bevande",
+            "Caffetteria", "Biscotti", "Crostate", "Tisane");
 
     private static Stage finestraPrincipale;
 
     @FXML
     private ComboBox<ModalitaEsecuzione> comboModalita;
-    @FXML
-    private CheckBox checkSecondaGui;
     @FXML
     private TextField campoEmail;
     @FXML
@@ -56,17 +62,21 @@ public class LoginControlGrafico extends Application {
     private TextField campoEmailReg;
     @FXML
     private PasswordField campoPasswordReg;
+    @FXML
+    private TextField campoPasswordRegVisibile;
+    @FXML
+    private Button btnMostraPasswordReg;
+    @FXML
+    private PasswordField campoConfermaPasswordReg;
+    @FXML
+    private TextField campoConfermaPasswordRegVisibile;
+    @FXML
+    private Button btnMostraConfermaPasswordReg;
 
     @FXML
-    private HBox boxCategorie;
-    @FXML
-    private HBox boxSottocategorie;
-    @FXML
-    private FlowPane grigliaProdotti;
+    private VBox boxCatalogoPubblico;
     @FXML
     private VBox boxContenutoRecensioniPubbliche;
-
-    private VetrinaMenuView vetrina;
 
     @FXML
     private Label etichettaMessaggio;
@@ -99,7 +109,13 @@ public class LoginControlGrafico extends Application {
         if (campoPassword != null && campoPasswordVisibile != null) {
             campoPassword.textProperty().bindBidirectional(campoPasswordVisibile.textProperty());
         }
-        if (grigliaProdotti != null) {
+        if (campoPasswordReg != null && campoPasswordRegVisibile != null) {
+            campoPasswordReg.textProperty().bindBidirectional(campoPasswordRegVisibile.textProperty());
+        }
+        if (campoConfermaPasswordReg != null && campoConfermaPasswordRegVisibile != null) {
+            campoConfermaPasswordReg.textProperty().bindBidirectional(campoConfermaPasswordRegVisibile.textProperty());
+        }
+        if (boxCatalogoPubblico != null) {
             caricaMenuPubblico();
         }
         if (boxContenutoRecensioniPubbliche != null) {
@@ -109,27 +125,57 @@ public class LoginControlGrafico extends Application {
 
     @FXML
     public void onClickMostraNascondiPassword() {
-        if (campoPassword == null || campoPasswordVisibile == null) return;
-        boolean mostra = !campoPasswordVisibile.isVisible();
-        campoPasswordVisibile.setVisible(mostra);
-        campoPasswordVisibile.setManaged(mostra);
-        campoPassword.setVisible(!mostra);
-        campoPassword.setManaged(!mostra);
-        if (btnMostraPassword != null) {
-            btnMostraPassword.setText(mostra ? "🙈" : "👁");
+        toggleVisibilitaPassword(campoPassword, campoPasswordVisibile, btnMostraPassword);
+    }
+
+    @FXML
+    public void onClickMostraNascondiPasswordReg() {
+        toggleVisibilitaPassword(campoPasswordReg, campoPasswordRegVisibile, btnMostraPasswordReg);
+    }
+
+    @FXML
+    public void onClickMostraNascondiConfermaPasswordReg() {
+        toggleVisibilitaPassword(campoConfermaPasswordReg, campoConfermaPasswordRegVisibile, btnMostraConfermaPasswordReg);
+    }
+
+    private void toggleVisibilitaPassword(PasswordField nascosta, TextField visibile, Button btnOcchio) {
+        if (nascosta == null || visibile == null) return;
+        boolean mostra = !visibile.isVisible();
+        visibile.setVisible(mostra);
+        visibile.setManaged(mostra);
+        nascosta.setVisible(!mostra);
+        nascosta.setManaged(!mostra);
+        if (btnOcchio != null) {
+            btnOcchio.setText(mostra ? "🙈" : "👁");
         }
         if (mostra) {
-            campoPasswordVisibile.requestFocus();
-            campoPasswordVisibile.positionCaret(campoPasswordVisibile.getText().length());
+            visibile.requestFocus();
+            visibile.positionCaret(visibile.getText().length());
         } else {
-            campoPassword.requestFocus();
-            campoPassword.positionCaret(campoPassword.getText().length());
+            nascosta.requestFocus();
+            nascosta.positionCaret(nascosta.getText().length());
         }
     }
 
     private void caricaMenuPubblico() {
-        vetrina = new VetrinaMenuView(boxCategorie, boxSottocategorie, grigliaProdotti, null);
-        vetrina.carica(new GestioneMenuControl().visualizzaMenuGusti());
+        List<GustoBean> tutti = new GestioneMenuControl().visualizzaMenuGusti();
+        Set<String> presenti = new LinkedHashSet<>();
+        for (String cat : ORDINE_CATEGORIE) {
+            for (GustoBean g : tutti) {
+                if (cat.equalsIgnoreCase(g.getCategoria())) {
+                    presenti.add(cat);
+                    break;
+                }
+            }
+        }
+        for (GustoBean g : tutti) {
+            if (g.getCategoria() != null && !g.getCategoria().isBlank()) {
+                presenti.add(g.getCategoria().trim());
+            }
+        }
+        CatalogoProvenzaGui2View catalogoPubblico = new CatalogoProvenzaGui2View(
+                boxCatalogoPubblico, null, null, null);
+        catalogoPubblico.aggiornaDati(new ArrayList<>(presenti), tutti, Collections.emptyList());
     }
 
     @FXML
@@ -143,16 +189,12 @@ public class LoginControlGrafico extends Application {
             LoginControl appControl = new LoginControl();
             LoginBean autenticato = appControl.autenticaUtente(bean);
 
-            boolean usaGui2 = checkSecondaGui != null && checkSecondaGui.isSelected();
-            SessionManager.getInstance().setGui2Attiva(usaGui2);
-            String suffisso = usaGui2 ? "_gui2.fxml" : ".fxml";
-
             if (LoginControl.RUOLO_MAESTRO.equals(autenticato.getRuoloAutenticato())) {
-                cambiaSchermata("/maestro" + suffisso);
+                cambiaSchermata("/maestro.fxml");
             } else if (LoginControl.RUOLO_DIPENDENTE.equals(autenticato.getRuoloAutenticato())) {
-                cambiaSchermata("/dipendente" + suffisso);
+                cambiaSchermata("/dipendente.fxml");
             } else {
-                cambiaSchermata("/cliente" + suffisso);
+                cambiaSchermata("/cliente.fxml");
             }
         } catch (FrostlyException e) {
             VetrinaMenuView.mostraMessaggioEsito(etichettaMessaggio, e.getMessage(), true);
@@ -195,16 +237,14 @@ public class LoginControlGrafico extends Application {
             regBean.setNome(campoNomeReg.getText());
             regBean.setCognome(campoCognomeReg.getText());
             regBean.setEmail(campoEmailReg.getText());
-            regBean.setPassword(campoPasswordReg.getText());
+            regBean.setPasswordRegistrazione(campoPasswordReg.getText(), campoConfermaPasswordReg.getText());
             regBean.setRuoloScelto(LoginControl.RUOLO_CLIENTE);
 
             LoginControl appControl = new LoginControl();
             LoginBean creato = appControl.registraUtente(regBean);
             appControl.autenticaUtente(new LoginBean(regBean.getEmail(), regBean.getPassword()));
 
-            boolean usaGui2 = checkSecondaGui != null && checkSecondaGui.isSelected();
-            SessionManager.getInstance().setGui2Attiva(usaGui2);
-            cambiaSchermata("/cliente" + (usaGui2 ? "_gui2.fxml" : ".fxml"));
+            cambiaSchermata("/cliente.fxml");
 
             if (finestraPrincipale != null) {
                 VetrinaMenuView.mostraNotifica(finestraPrincipale,

@@ -939,4 +939,21 @@ class FrostlyTest {
         dao.ConnectionManager cm = dao.ConnectionManager.getInstance();
         assertThrows(FrostlyException.class, cm::getConnection);
     }
+
+    @Test
+    void testValidazioneEmailEPasswordRegistrazione() throws FrostlyException {
+        LoginBean bean = new LoginBean();
+        assertThrows(DatiNonValidiException.class, () -> bean.setEmail("florinel@"));
+        assertThrows(DatiNonValidiException.class, () -> bean.setEmail("florinel@dominio"));
+        assertThrows(DatiNonValidiException.class, () -> bean.setEmail("mario..rossi@gmail.com"));
+        bean.setEmail("florinel.rossi@gmail.com");
+        assertEquals("florinel.rossi@gmail.com", bean.getEmail());
+
+        assertThrows(DatiNonValidiException.class, () -> bean.setPasswordRegistrazione("abc1", "abc1"));
+        assertThrows(DatiNonValidiException.class, () -> bean.setPasswordRegistrazione("abcdef", "abcdef"));
+        assertThrows(DatiNonValidiException.class, () -> bean.setPasswordRegistrazione("gelato1", "gelato2"));
+
+        bean.setPasswordRegistrazione("gelato1", "gelato1");
+        assertEquals("gelato1", bean.getPassword());
+    }
 }

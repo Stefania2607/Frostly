@@ -1,59 +1,118 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?import javafx.scene.control.*?>
+<?import javafx.scene.image.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.shape.*?>
 
-<BorderPane prefWidth="1200" prefHeight="780" stylesheets="@style.css" styleClass="root-dark"
+<BorderPane prefWidth="1220" prefHeight="780" stylesheets="@style.css" styleClass="root-light"
             xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="control.grafico.GelateriaControlGrafico">
 
     <top>
-        <HBox spacing="14" alignment="CENTER_LEFT" styleClass="top-bar-dark">
-            <HBox fx:id="boxBrandInfo" spacing="8" alignment="CENTER_LEFT" onMouseClicked="#onClickInfoBoutique"
-                  style="-fx-cursor: hand; -fx-background-color: rgba(212,180,131,0.08); -fx-border-color: rgba(212,180,131,0.25); -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 5 12;">
-                <Label text="FROSTLY"
-                       style="-fx-font-family: 'Georgia'; -fx-text-fill: #f5ebe0; -fx-font-weight: bold; -fx-font-size: 17px;"/>
-                <Label text="•  Haute Gelateria &amp; Tea Salon  ▾"
-                       style="-fx-text-fill: #d4b483; -fx-font-size: 12.5px; -fx-font-weight: bold;"/>
-            </HBox>
-            <Region HBox.hgrow="ALWAYS"/>
-            <Label fx:id="lblIntestazione" text="Ospite"
-                   style="-fx-text-fill: #f5ebe0; -fx-font-weight: bold; -fx-font-size: 13.5px;"/>
-            <Button fx:id="btnApriCarrello" text="🛒 Vedi Carrello (0 prodotti • EUR 0.00)"
-                    onAction="#onClickApriCarrello" styleClass="btn-primary"/>
-            <Button text="Esci (Logout)" onAction="#onClickLogout" styleClass="btn-outline"/>
-        </HBox>
+        <VBox style="-fx-padding: 8 18 4 18;">
+            <StackPane fx:id="headerClienteBar" minHeight="62" prefHeight="64" maxHeight="66"
+                       styleClass="cliente-header-bar">
+                <!-- Sfondo decorativo Provenza integrato e velato lungo l'intera barra -->
+                <ImageView fx:id="imgHeaderPanorama" preserveRatio="false" smooth="true" opacity="0.28"
+                           mouseTransparent="true" managed="false"/>
+                <Region fx:id="headerVeil" styleClass="cliente-header-veil" mouseTransparent="true"/>
+
+                <!-- Contenuto funzionale dell'header -->
+                <HBox spacing="16" alignment="CENTER_LEFT" style="-fx-padding: 6 16 6 14;">
+                    <!-- 1. Logo Frostly (medaglione + tipografia corsiva d'ingresso) -->
+                    <HBox fx:id="boxBrandInfo" spacing="10" alignment="CENTER_LEFT" onMouseClicked="#onClickInfoBoutique"
+                          minWidth="-Infinity" style="-fx-cursor: hand; -fx-padding: 0 2 0 0;">
+                        <StackPane alignment="CENTER" minWidth="38" prefWidth="38" maxWidth="38"
+                                   minHeight="38" prefHeight="38" maxHeight="38">
+                            <Circle radius="19" style="-fx-fill: #fffaf7; -fx-stroke: #dfd0e3; -fx-stroke-width: 1.3;"/>
+                            <Circle radius="16" style="-fx-fill: transparent; -fx-stroke: #9366a0; -fx-stroke-width: 0.8; -fx-stroke-dash-array: 2 2.5;"/>
+                            <Label text="✾" style="-fx-font-size: 8.5px; -fx-text-fill: #8d619e; -fx-padding: 0 0 20 0;"/>
+                            <Label text="F" style="-fx-font-family: 'Snell Roundhand', 'Apple Chancery', 'Georgia'; -fx-font-style: italic; -fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #37253d; -fx-padding: 6 5 0 0;"/>
+                        </StackPane>
+                        <VBox spacing="1" alignment="CENTER_LEFT">
+                            <Label text="Frostly" minWidth="-Infinity" styleClass="cliente-brand-title"/>
+                            <Label text="MAESTRI GELATIERI DAL 1984" minWidth="-Infinity"
+                                   styleClass="cliente-brand-subtitle"/>
+                        </VBox>
+                    </HBox>
+
+                    <!-- Pulsante discreto ed esplicito per tendina Orari & Contatti -->
+                    <Region minWidth="1" prefWidth="1" maxWidth="1" minHeight="24" prefHeight="24" maxHeight="24"
+                            style="-fx-background-color: #e6d7e6;"/>
+                    <Button onAction="#onClickInfoBoutique" minWidth="-Infinity"
+                            contentDisplay="GRAPHIC_ONLY" styleClass="cliente-info-chip">
+                        <graphic>
+                            <HBox spacing="6" alignment="CENTER_LEFT">
+                                <SVGPath content="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z M12 6v6l4 2"
+                                         scaleX="0.66" scaleY="0.66"
+                                         style="-fx-fill: transparent; -fx-stroke: #764c86; -fx-stroke-width: 1.9; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                                <Label text="Orari &amp; Contatti" minWidth="-Infinity"
+                                       styleClass="cliente-info-chip-text"/>
+                                <SVGPath content="M6 9l6 6 6-6"
+                                         scaleX="0.60" scaleY="0.60"
+                                         style="-fx-fill: transparent; -fx-stroke: #8b5ca0; -fx-stroke-width: 2.1; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                            </HBox>
+                        </graphic>
+                    </Button>
+
+                    <Region HBox.hgrow="ALWAYS" minWidth="16"/>
+
+                    <!-- 2. Informazioni Cliente (avatar + nome + modalità) -->
+                    <HBox spacing="10" alignment="CENTER_LEFT" minWidth="-Infinity" styleClass="cliente-user-box">
+                        <StackPane alignment="CENTER" minWidth="36" prefWidth="36" maxWidth="36"
+                                   minHeight="36" prefHeight="36" maxHeight="36" styleClass="cliente-user-avatar">
+                            <SVGPath content="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v1h16v-1c0-2.66-5.33-4-8-4z"
+                                     scaleX="0.82" scaleY="0.82"
+                                     style="-fx-fill: transparent; -fx-stroke: #6d427b; -fx-stroke-width: 1.7; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                        </StackPane>
+                        <VBox spacing="1" alignment="CENTER_LEFT">
+                            <Label fx:id="lblIntestazione" text="Ospite" minWidth="-Infinity"
+                                   styleClass="cliente-user-name"/>
+                            <Label fx:id="lblModalitaCliente" text="Modalità cliente" minWidth="-Infinity"
+                                   styleClass="cliente-user-mode"/>
+                        </VBox>
+                    </HBox>
+
+                    <!-- 3. Widget Carrello Premium -->
+                    <Button fx:id="btnApriCarrello" onAction="#onClickApriCarrello"
+                            contentDisplay="GRAPHIC_ONLY" minWidth="-Infinity"
+                            styleClass="cliente-cart-btn"/>
+
+                    <!-- 4. Pulsante Esci (Logout) secondario e discreto -->
+                    <Button text="Esci" onAction="#onClickLogout" minWidth="-Infinity"
+                            graphicTextGap="7" styleClass="cliente-logout-btn">
+                        <graphic>
+                            <SVGPath content="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9"
+                                     scaleX="0.72" scaleY="0.72"
+                                     style="-fx-fill: transparent; -fx-stroke: #6d427b; -fx-stroke-width: 1.9; -fx-stroke-line-cap: round; -fx-stroke-line-join: round;"/>
+                        </graphic>
+                    </Button>
+                </HBox>
+            </StackPane>
+        </VBox>
     </top>
 
     <center>
-        <VBox spacing="4" style="-fx-padding: 6 12;">
-            <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
-                <Tab text="🍨 Menu &amp; Ordinazione">
-                    <VBox spacing="6" styleClass="glass-card" style="-fx-padding: 8 12;">
-                        <!-- BARRA DI NAVIGAZIONE CATEGORIE (VISIBILE QUANDO SI ENTRA IN UNA CATEGORIA) -->
-                        <HBox fx:id="boxCategorieCliente" spacing="6" alignment="CENTER" visible="false" managed="false"/>
+        <VBox spacing="4" style="-fx-padding: 4 18 14 18;">
+            <TabPane side="TOP" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
+                <Tab>
+                    <graphic><Label text="🍨 Esplora Menu" styleClass="pill-tab-label"/></graphic>
+                    <HBox spacing="14" style="-fx-padding: 6 0 0 0;">
+                        <VBox fx:id="boxCatalogoProvenza" HBox.hgrow="ALWAYS"/>
 
-                        <!-- CONTENUTO PRINCIPALE: PRODOTTI A SINISTRA + COMPOSITORE VASCHETTA A DESTRA -->
-                        <HBox spacing="12" VBox.vgrow="ALWAYS">
-                            <!-- GRIGLIA PRODOTTI SELEZIONABILI (SINISTRA) -->
-                            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" HBox.hgrow="ALWAYS"
-                                        style="-fx-background-color: transparent; -fx-background: transparent; -fx-border-color: transparent;">
-                                <VBox fx:id="boxGustiDisponibili" spacing="8" style="-fx-padding: 4;"/>
-                            </ScrollPane>
-
-                            <!-- COLONNA DESTRA: COMPOSIZIONE VASCHETTA (VISIBILE QUANDO SI SELEZIONA GELATI) -->
-                            <VBox fx:id="boxSezioneVaschetta" spacing="9" prefWidth="320" minWidth="320" maxWidth="320"
-                                  visible="false" managed="false"
-                                  style="-fx-background-color: rgba(26,24,28,0.94); -fx-border-color: rgba(186,164,135,0.35); -fx-border-width: 1.2; -fx-border-radius: 14; -fx-background-radius: 14; -fx-padding: 12 14;">
+                        <VBox fx:id="boxSezioneVaschetta" spacing="9" prefWidth="325" minWidth="320" maxWidth="330"
+                              visible="false" managed="false"
+                              style="-fx-background-color: #fffaf7; -fx-border-color: #e8d9dd; -fx-border-width: 1.2; -fx-border-radius: 18; -fx-background-radius: 18; -fx-padding: 14 16;">
                                 <HBox spacing="8" alignment="CENTER_LEFT">
                                     <Label text="🍨 Componi la Vaschetta" minWidth="-Infinity"
-                                           style="-fx-font-family: 'Georgia'; -fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: #f5ebe0;"/>
+                                           style="-fx-font-family: 'Georgia'; -fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: #37253d;"/>
                                     <Region HBox.hgrow="ALWAYS"/>
                                     <Button text="🔄 Svuota" minWidth="-Infinity" onAction="#onClickSvuotaVaschetta"
-                                            styleClass="btn-outline" style="-fx-font-size: 12px; -fx-padding: 3 8;"/>
+                                            styleClass="btn-outline" style="-fx-font-size: 11.5px; -fx-padding: 4 10;"/>
                                 </HBox>
 
                                 <Label text="1. Scegli il formato desiderato:"
-                                       style="-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #baa487;"/>
+                                       style="-fx-font-weight: bold; -fx-font-size: 12.5px; -fx-text-fill: #5e316f;"/>
                                 <VBox spacing="6">
                                     <HBox spacing="6">
                                         <Button fx:id="btnFormato350" text="350g" maxWidth="Infinity" HBox.hgrow="ALWAYS" onAction="#onClickFormato350" styleClass="btn-outline" style="-fx-font-size: 12.5px;"/>
@@ -67,99 +126,56 @@
 
                                 <HBox alignment="CENTER_LEFT">
                                     <Label text="2. Scomparti vaschetta:"
-                                           style="-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #baa487;"/>
+                                           style="-fx-font-weight: bold; -fx-font-size: 12.5px; -fx-text-fill: #2D4A3E;"/>
                                     <Region HBox.hgrow="ALWAYS"/>
                                     <Label fx:id="lblCapienzaVaschetta" text="0/4 gusti scelti (500g)" minWidth="-Infinity"
-                                           style="-fx-font-weight: bold; -fx-font-size: 12.5px; -fx-text-fill: #baa487;"/>
+                                           style="-fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #C86D44;"/>
                                 </HBox>
 
                                 <HBox fx:id="boxVaschettaGrafica" alignment="CENTER" spacing="6" VBox.vgrow="ALWAYS"
-                                      style="-fx-background-color: rgba(18,16,20,0.85); -fx-border-color: rgba(186,164,135,0.30); -fx-border-width: 1.5; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 8;"/>
+                                      style="-fx-background-color: #FFFFFF; -fx-border-color: #E2DDD2; -fx-border-width: 1.2; -fx-border-radius: 14; -fx-background-radius: 14; -fx-padding: 8;"/>
 
-                                <VBox spacing="5" style="-fx-background-color: rgba(32,29,35,0.90); -fx-border-color: rgba(186,164,135,0.22); -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 8 10;">
+                                <VBox spacing="5" style="-fx-background-color: #FFFFFF; -fx-border-color: #E2DDD2; -fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 9 12;">
                                     <Label text="3. Guarnizioni extra sulla vaschetta:"
-                                           style="-fx-font-weight: bold; -fx-font-size: 12.5px; -fx-text-fill: #baa487;"/>
-                                    <CheckBox fx:id="checkPanna" text="☁️ +Panna Montata Fresca" minWidth="-Infinity" style="-fx-font-size: 12.5px; -fx-text-fill: #f5ebe0;"/>
-                                    <CheckBox fx:id="checkGranella" text="✨ +Granella di Pistacchio" minWidth="-Infinity" style="-fx-font-size: 12.5px; -fx-text-fill: #f5ebe0;"/>
+                                           style="-fx-font-weight: bold; -fx-font-size: 12.5px; -fx-text-fill: #2D4A3E;"/>
+                                    <CheckBox fx:id="checkPanna" text="☁️ +Panna Montata Fresca" minWidth="-Infinity" style="-fx-font-size: 12.5px; -fx-text-fill: #1B1E1C;"/>
+                                    <CheckBox fx:id="checkGranella" text="✨ +Granella di Pistacchio" minWidth="-Infinity" style="-fx-font-size: 12.5px; -fx-text-fill: #1B1E1C;"/>
                                 </VBox>
 
                                 <HBox spacing="6" alignment="CENTER_LEFT">
-                                    <Label text="Prezzo Vaschetta:" style="-fx-font-weight: bold; -fx-font-size: 13.5px; -fx-text-fill: #baa487;"/>
+                                    <Label text="Prezzo Vaschetta:" style="-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #686D69;"/>
                                     <Region HBox.hgrow="ALWAYS"/>
                                     <Label fx:id="lblPrezzoVaschettaCorrente" text="EUR 0.00" minWidth="-Infinity"
-                                           style="-fx-font-family: 'Georgia'; -fx-font-weight: bold; -fx-font-size: 16px; -fx-text-fill: #baa487;"/>
+                                           style="-fx-font-family: 'Georgia'; -fx-font-weight: bold; -fx-font-size: 17px; -fx-text-fill: #2D4A3E;"/>
                                 </HBox>
 
                                 <Button text="➕ Metti Vaschetta nel Carrello" maxWidth="Infinity" minWidth="-Infinity"
                                         onAction="#onClickAggiungiVaschettaAlCarrello"
-                                        styleClass="btn-primary" style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-padding: 9 14;"/>
-                            </VBox>
-                        </HBox>
-                    </VBox>
-                </Tab>
-                <Tab text="⭐ Recensioni">
-                    <HBox spacing="16" style="-fx-padding: 10 2;">
-                        <VBox spacing="10" prefWidth="380" styleClass="glass-card" style="-fx-padding: 16;">
-                            <Label text="Lascia la tua Recensione"
-                                   style="-fx-font-family: 'Georgia'; -fx-font-weight: bold; -fx-font-size: 16px; -fx-text-fill: #f5ebe0;"/>
-                            <Label text="Condividi la tua esperienza con il Maestro e con la community!"
-                                   wrapText="true" style="-fx-font-size: 12.5px; -fx-text-fill: #baa487;"/>
-
-                            <Label text="Valutazione (Stelle)" style="-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #f5ebe0;"/>
-                            <ComboBox fx:id="comboVotoRecensione" maxWidth="Infinity"/>
-
-                            <Label text="Titolo della Recensione" style="-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #f5ebe0;"/>
-                            <TextField fx:id="campoTitoloRecensione" promptText="Es. Il miglior pistacchio di Roma!"/>
-
-                            <Label text="Il tuo Commento Artigianale" style="-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #f5ebe0;"/>
-                            <TextArea fx:id="campoCommentoRecensione" promptText="Racconta cosa ti è piaciuto del gelato, delle crepes o del servizio..."
-                                      wrapText="true" prefRowCount="4"/>
-
-                            <HBox spacing="8" alignment="CENTER_LEFT">
-                                <Button text="📷 Allega Foto" onAction="#onClickAllegaFotoRecensione"
-                                        styleClass="btn-outline" minWidth="-Infinity" style="-fx-font-size: 12px; -fx-padding: 5 11;"/>
-                                <Label fx:id="lblFotoRecensione" text="Nessuna foto" HBox.hgrow="ALWAYS"
-                                       style="-fx-font-size: 11.5px; -fx-text-fill: #a89f92; -fx-font-style: italic;"/>
-                                <Button fx:id="btnRimuoviFotoRecensione" text="✕" onAction="#onClickRimuoviFotoRecensione"
-                                        visible="false" managed="false" styleClass="btn-outline"
-                                        style="-fx-font-size: 11px; -fx-padding: 3 7;"/>
-                            </HBox>
-
-                            <Region VBox.vgrow="ALWAYS"/>
-                            <Button text="⭐ Pubblica la tua Recensione" onAction="#onClickPubblicaRecensione"
-                                    maxWidth="Infinity" styleClass="btn-primary" style="-fx-padding: 9 16; -fx-font-weight: bold;"/>
-                        </VBox>
-
-                        <VBox spacing="10" HBox.hgrow="ALWAYS" styleClass="glass-card" style="-fx-padding: 16;">
-                            <HBox alignment="CENTER_LEFT" spacing="10">
-                                <VBox spacing="2">
-                                    <Label text="Cosa Dicono i Nostri Clienti"
-                                           style="-fx-font-family: 'Georgia'; -fx-font-weight: bold; -fx-font-size: 16px; -fx-text-fill: #f5ebe0;"/>
-                                    <Label fx:id="lblMediaRecensioniCliente" text="⭐ Valutazione in caricamento..."
-                                           style="-fx-font-weight: bold; -fx-font-size: 13.5px; -fx-text-fill: #baa487;"/>
-                                </VBox>
-                                <Region HBox.hgrow="ALWAYS"/>
-                                <Button text="🔄 Aggiorna" onAction="#onClickAggiornaRecensioni" styleClass="btn-outline" style="-fx-font-size: 12.5px; -fx-padding: 4 10;"/>
-                            </HBox>
-
-                            <ScrollPane fitToWidth="true" style="-fx-background-color: transparent; -fx-background: transparent;" VBox.vgrow="ALWAYS">
-                                <VBox fx:id="boxCardsRecensioniCliente" spacing="10" style="-fx-padding: 4 2;"/>
-                            </ScrollPane>
-
-                            <Label text="Messaggi e Risposte del Maestro"
-                                   style="-fx-font-family: 'Georgia'; -fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #f5ebe0;"/>
-                            <ListView fx:id="listaNotificheCliente" prefHeight="75"/>
+                                        styleClass="btn-terracotta" style="-fx-font-size: 13.5px; -fx-padding: 9 14;"/>
                         </VBox>
                     </HBox>
                 </Tab>
-                <Tab text="📦 I Miei Ordini">
-                    <VBox spacing="10" styleClass="glass-card" style="-fx-padding: 16;">
+
+                <Tab>
+                    <graphic><Label text="📖 Il Libro delle Esperienze" styleClass="pill-tab-label"/></graphic>
+                    <VBox spacing="0" style="-fx-padding: 4 0 0 0;">
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS"
+                                    style="-fx-background-color: transparent; -fx-background: transparent; -fx-border-color: transparent;">
+                            <VBox fx:id="boxLibroEsperienze" style="-fx-padding: 10 12 24 12;"/>
+                        </ScrollPane>
+                        <ListView fx:id="listaNotificheCliente" visible="false" managed="false"/>
+                    </VBox>
+                </Tab>
+
+                <Tab>
+                    <graphic><Label text="📦 I Miei Ordini" styleClass="pill-tab-label"/></graphic>
+                    <VBox spacing="10" styleClass="dark-card" style="-fx-padding: 18 20;">
                         <HBox alignment="CENTER_LEFT" spacing="10">
                             <VBox spacing="2">
                                 <Label text="I Miei Pre-Ordini in Boutique"
-                                       style="-fx-font-family: 'Georgia'; -fx-font-weight: bold; -fx-font-size: 16px; -fx-text-fill: #f5ebe0;"/>
-                                <Label text="Consulta i tuoi ordini inviati alla gelateria, il dettaglio dei prodotti e lo stato di conferma."
-                                       style="-fx-font-size: 13px; -fx-text-fill: #baa487;"/>
+                                       style="-fx-font-family: 'Georgia'; -fx-font-weight: bold; -fx-font-size: 18px; -fx-text-fill: #1B1E1C;"/>
+                                <Label text="Consulta i tuoi ordini inviati alla gelateria, il dettaglio dei prodotti e lo stato di consegna."
+                                       style="-fx-font-size: 13px; -fx-text-fill: #686D69;"/>
                             </VBox>
                             <Region HBox.hgrow="ALWAYS"/>
                             <Button text="🔄 Aggiorna Ordini" onAction="#onClickAggiornaOrdini" styleClass="btn-outline"/>
@@ -167,14 +183,16 @@
                         <ListView fx:id="listaMieiOrdini" VBox.vgrow="ALWAYS"/>
                     </VBox>
                 </Tab>
-                <Tab fx:id="tabChatCliente" text="💬 Chat Ordini">
-                    <VBox spacing="10" styleClass="glass-card" style="-fx-padding: 16;">
+
+                <Tab fx:id="tabChatCliente">
+                    <graphic><Label fx:id="lblTabChatCliente" text="💬 Concierge Chat" styleClass="pill-tab-label"/></graphic>
+                    <VBox spacing="10" styleClass="dark-card" style="-fx-padding: 18 20;">
                         <HBox alignment="CENTER_LEFT" spacing="10">
                             <VBox spacing="2">
-                                <Label text="Chat con la Gelateria"
-                                       style="-fx-font-family: 'Georgia'; -fx-font-weight: bold; -fx-font-size: 16px; -fx-text-fill: #f5ebe0;"/>
-                                <Label text="Puoi scrivere alla gelateria solo mentre hai un ordine attivo. Clicca su un ordine per aprire la conversazione."
-                                       style="-fx-font-size: 13px; -fx-text-fill: #baa487;"/>
+                                <Label text="Concierge Chat del Salotto"
+                                       style="-fx-font-family: 'Georgia'; -fx-font-weight: bold; -fx-font-size: 18px; -fx-text-fill: #1B1E1C;"/>
+                                <Label text="Puoi scrivere alla gelateria mentre hai un ordine attivo. Clicca su un ordine per aprire la conversazione."
+                                       style="-fx-font-size: 13px; -fx-text-fill: #686D69;"/>
                             </VBox>
                             <Region HBox.hgrow="ALWAYS"/>
                             <Button text="🔄 Aggiorna Chat" onAction="#onClickAggiornaOrdini" styleClass="btn-outline"/>

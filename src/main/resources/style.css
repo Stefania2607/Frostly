@@ -1,134 +1,349 @@
-/* Foglio di stile principale GUI 1 */
+/* Foglio di stile Frostly: Provenza Crema & Lavanda */
 
 .root, .root-light, .root-dark, .luxury-root-dark {
-    -fx-background-image: url("bg_frostly.jpg");
+    -fx-background-image: url("bg_gui2_provenza.jpg");
     -fx-background-size: cover;
     -fx-background-position: center center;
     -fx-background-repeat: no-repeat;
-    -fx-font-family: "Georgia", -apple-system, "SF Pro Display", "Avenir Next", "Segoe UI", sans-serif;
+    -fx-font-family: "Georgia", -apple-system, "SF Pro Display", "Segoe UI", sans-serif;
     -fx-font-size: 13.5px;
+    -fx-text-fill: #37253d;
 }
 
-.root-menu-viola {
-    -fx-background-image: url("bg_menu_viola.jpg");
+.root-ingresso-provenza {
+    -fx-background-image: url("bg_ingresso_provenza.jpg");
     -fx-background-size: cover;
     -fx-background-position: center center;
     -fx-background-repeat: no-repeat;
-    -fx-font-family: "Georgia", -apple-system, "SF Pro Display", "Avenir Next", "Segoe UI", sans-serif;
+    -fx-font-family: "Georgia", -apple-system, "SF Pro Display", "Segoe UI", sans-serif;
     -fx-font-size: 13.5px;
+    -fx-text-fill: #37253d;
 }
 
-.glass-card-viola {
-    -fx-background-color: rgba(22, 16, 28, 0.74);
-    -fx-background-radius: 16;
-    -fx-border-color: rgba(196, 164, 212, 0.34);
-    -fx-border-radius: 16;
-    -fx-border-width: 1.2;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.65), 26, 0, 0, 8);
-}
-
-/* 2. CARD PANELS: VETRO FUMÉ TRASLUCIDO CON FILETTO ORO CHAMPAGNE */
+/* Pannelli principali crema traslucidi con bordo lavanda tenue */
 .glass-card, .dark-card, .luxury-black-gold-card {
-    -fx-background-color: rgba(18, 17, 19, 0.88);
-    -fx-background-radius: 16;
-    -fx-border-color: rgba(186, 164, 135, 0.32);
-    -fx-border-radius: 16;
+    -fx-background-color: rgba(255, 252, 249, 0.90);
+    -fx-background-radius: 22;
+    -fx-border-color: rgba(233, 219, 223, 0.92);
+    -fx-border-radius: 22;
     -fx-border-width: 1;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.65), 26, 0, 0, 8);
+    -fx-effect: dropshadow(gaussian, rgba(86, 61, 73, 0.12), 22, 0, 0, 7);
 }
 
-/* Tessere dashboard */
+.provenza-entry-card {
+    -fx-background-color: rgba(255, 251, 247, 0.90);
+    -fx-background-radius: 26;
+    -fx-border-color: rgba(186, 152, 201, 0.55);
+    -fx-border-radius: 26;
+    -fx-border-width: 1.2;
+    -fx-effect: dropshadow(gaussian, rgba(72, 42, 86, 0.22), 30, 0, 0, 10);
+}
+
 .luxury-tile {
-    -fx-background-color: rgba(26, 24, 28, 0.90);
-    -fx-background-radius: 14;
-    -fx-border-color: rgba(186, 164, 135, 0.28);
-    -fx-border-radius: 14;
+    -fx-background-color: #fffcf9;
+    -fx-background-radius: 18;
+    -fx-border-color: #e9dbdf;
+    -fx-border-radius: 18;
     -fx-border-width: 1;
     -fx-padding: 20;
     -fx-cursor: hand;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.40), 12, 0, 0, 4);
+    -fx-effect: dropshadow(gaussian, rgba(86, 61, 73, 0.06), 14, 0, 0, 4);
 }
 
 .luxury-tile:hover {
-    -fx-background-color: rgba(35, 32, 38, 0.95);
-    -fx-border-color: rgba(186, 164, 135, 0.60);
-    -fx-effect: dropshadow(gaussian, rgba(186, 164, 135, 0.22), 16, 0, 0, 5);
+    -fx-background-color: #f9f1f7;
+    -fx-border-color: #764c86;
+    -fx-effect: dropshadow(gaussian, rgba(118, 76, 134, 0.16), 18, 0, 0, 6);
 }
 
 .luxury-toolbar {
-    -fx-background-color: rgba(24, 22, 26, 0.85);
-    -fx-background-radius: 10;
-    -fx-border-color: rgba(186, 164, 135, 0.20);
-    -fx-border-radius: 10;
-    -fx-padding: 8 12;
+    -fx-background-color: #f3eae5;
+    -fx-background-radius: 16;
+    -fx-border-color: #e9dbdf;
+    -fx-border-radius: 16;
+    -fx-padding: 8 14;
 }
 
-/* 3. TOP NAVIGATION BAR */
+/* Barra superiore fluttuante Provenza */
 .top-bar-light, .top-bar-dark {
-    -fx-background-color: rgba(14, 13, 15, 0.94);
-    -fx-padding: 10 24;
-    -fx-border-color: transparent transparent rgba(186, 164, 135, 0.28) transparent;
+    -fx-background-color: linear-gradient(to right, #fffaf5, #f9f0f5, #fffaf5);
+    -fx-background-radius: 24;
+    -fx-padding: 8 20;
+    -fx-border-color: #e9dbdf;
+    -fx-border-radius: 24;
     -fx-border-width: 1;
-    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 14, 0, 0, 3);
+    -fx-effect: dropshadow(gaussian, rgba(86, 61, 73, 0.08), 16, 0, 0, 4);
 }
 
-/* 4. CAMPI INPUT E COMBOBOX */
+.brand-title-provenza {
+    -fx-font-family: "Snell Roundhand", "Apple Chancery", "Baskerville", "Georgia", serif;
+    -fx-font-style: italic;
+    -fx-font-weight: bold;
+    -fx-font-size: 32px;
+    -fx-text-fill: #37253d;
+    -fx-padding: -4 0 -4 0;
+}
+
+.brand-title-provenza-lg {
+    -fx-font-family: "Snell Roundhand", "Apple Chancery", "Baskerville", "Georgia", serif;
+    -fx-font-style: italic;
+    -fx-font-weight: bold;
+    -fx-font-size: 50px;
+    -fx-text-fill: #37253d;
+    -fx-padding: -6 12 2 0;
+}
+
+/* ===== Header Cliente Premium Provenza ===== */
+.cliente-header-bar {
+    -fx-background-color: #fbf6f2;
+    -fx-background-radius: 16;
+    -fx-border-color: rgba(214, 191, 217, 0.85);
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(72, 46, 84, 0.08), 14, 0, 0, 3);
+}
+
+.cliente-header-veil {
+    -fx-background-color: linear-gradient(to right,
+        rgba(255, 250, 246, 0.93) 0%,
+        rgba(252, 245, 250, 0.72) 44%,
+        rgba(252, 245, 250, 0.74) 58%,
+        rgba(255, 250, 246, 0.95) 100%);
+    -fx-background-radius: 16;
+}
+
+.cliente-brand-title {
+    -fx-font-family: "Snell Roundhand", "Apple Chancery", "Baskerville", "Georgia", serif;
+    -fx-font-style: italic;
+    -fx-font-weight: bold;
+    -fx-font-size: 29px;
+    -fx-text-fill: #37253d;
+    -fx-padding: -4 0 1 0;
+}
+
+.cliente-brand-subtitle {
+    -fx-font-family: -apple-system, "SF Pro Text", "Segoe UI", sans-serif;
+    -fx-font-size: 9.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #764c86;
+    -fx-letter-spacing: 1.2px;
+}
+
+.cliente-info-chip {
+    -fx-background-color: rgba(246, 238, 249, 0.72);
+    -fx-background-radius: 10;
+    -fx-border-color: #e4d4e6;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-padding: 6 11;
+    -fx-cursor: hand;
+}
+
+.cliente-info-chip:hover {
+    -fx-background-color: #f0e3f5;
+    -fx-border-color: #9b6db0;
+}
+
+.cliente-info-chip:pressed {
+    -fx-background-color: #e5d2ec;
+    -fx-border-color: #764c86;
+}
+
+.cliente-info-chip-text {
+    -fx-font-family: -apple-system, "SF Pro Text", "Segoe UI", sans-serif;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #5e316f;
+}
+
+.cliente-user-box {
+    -fx-padding: 2 4;
+}
+
+.cliente-user-avatar {
+    -fx-background-color: #efe4f4;
+    -fx-background-radius: 18;
+    -fx-border-color: #dfd0e8;
+    -fx-border-radius: 18;
+    -fx-border-width: 1;
+}
+
+.cliente-user-name {
+    -fx-font-family: -apple-system, "SF Pro Text", "Segoe UI", sans-serif;
+    -fx-font-size: 13.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #37253d;
+}
+
+.cliente-user-mode {
+    -fx-font-family: -apple-system, "SF Pro Text", "Segoe UI", sans-serif;
+    -fx-font-size: 11px;
+    -fx-text-fill: #7a6b80;
+}
+
+.cliente-cart-btn {
+    -fx-background-color: #f5ecf8;
+    -fx-background-radius: 12;
+    -fx-border-color: #d8c0e4;
+    -fx-border-radius: 12;
+    -fx-border-width: 1;
+    -fx-padding: 6 12 6 10;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(118, 76, 134, 0.08), 8, 0, 0, 2);
+}
+
+.cliente-cart-btn:hover {
+    -fx-background-color: #ece0f3;
+    -fx-border-color: #8b5ca0;
+    -fx-effect: dropshadow(gaussian, rgba(118, 76, 134, 0.16), 10, 0, 0, 3);
+}
+
+.cliente-cart-btn:pressed {
+    -fx-background-color: #e2cee9;
+    -fx-border-color: #6d427b;
+}
+
+.cliente-cart-btn.has-items {
+    -fx-background-color: #efe2f5;
+    -fx-border-color: #9b6db0;
+    -fx-effect: dropshadow(gaussian, rgba(118, 76, 134, 0.18), 10, 0, 0, 3);
+}
+
+.cliente-cart-btn.has-items:hover {
+    -fx-background-color: #e6d4ef;
+    -fx-border-color: #764c86;
+}
+
+.cliente-cart-label {
+    -fx-font-family: -apple-system, "SF Pro Text", "Segoe UI", sans-serif;
+    -fx-font-size: 11px;
+    -fx-text-fill: #6d427b;
+}
+
+.cliente-cart-total {
+    -fx-font-family: -apple-system, "SF Pro Text", "Segoe UI", sans-serif;
+    -fx-font-size: 14.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #37253d;
+}
+
+.cliente-cart-badge {
+    -fx-font-family: -apple-system, "SF Pro Text", "Segoe UI", sans-serif;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-background-color: #e7dcf0;
+    -fx-text-fill: #37253d;
+    -fx-background-radius: 10;
+    -fx-min-width: 18;
+    -fx-min-height: 18;
+    -fx-alignment: center;
+    -fx-padding: 0 4 0 4;
+}
+
+.cliente-cart-badge.has-items {
+    -fx-background-color: #764c86;
+    -fx-text-fill: #ffffff;
+}
+
+.cliente-logout-btn {
+    -fx-font-family: -apple-system, "SF Pro Text", "Segoe UI", sans-serif;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #5e316f;
+    -fx-background-color: #fffcf9;
+    -fx-background-radius: 10;
+    -fx-border-color: #e2d3df;
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+    -fx-padding: 8 14;
+    -fx-cursor: hand;
+}
+
+.cliente-logout-btn:hover {
+    -fx-background-color: #f5ecf8;
+    -fx-border-color: #b896c8;
+    -fx-text-fill: #37253d;
+}
+
+.cliente-logout-btn:pressed {
+    -fx-background-color: #ebdcf2;
+    -fx-border-color: #8b5ca0;
+}
+
+/* Campi input e ComboBox */
 .text-field, .password-field, .luxury-input {
-    -fx-background-color: rgba(13, 12, 14, 0.9);
-    -fx-background-radius: 8;
-    -fx-border-color: #2b282e;
-    -fx-border-radius: 8;
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 12;
+    -fx-border-color: #E2DDD2;
+    -fx-border-radius: 12;
     -fx-border-width: 1;
     -fx-padding: 8 12;
-    -fx-text-fill: #f5ebe0;
-    -fx-prompt-text-fill: #8c837b;
+    -fx-text-fill: #1B1E1C;
+    -fx-prompt-text-fill: #8A8F8B;
     -fx-font-size: 13.5px;
 }
 
 .text-field:focused, .password-field:focused, .luxury-input:focused {
-    -fx-border-color: #baa487;
-    -fx-border-width: 1.2;
+    -fx-border-color: #764c86;
+    -fx-border-width: 1.5;
+    -fx-effect: dropshadow(gaussian, rgba(118, 76, 134, 0.16), 8, 0, 0, 0);
+}
+
+.text-area {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #1B1E1C;
+    -fx-prompt-text-fill: #8A8F8B;
+    -fx-border-color: #E2DDD2;
+    -fx-border-radius: 12;
+    -fx-background-radius: 12;
+}
+
+.text-area .content {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 12;
 }
 
 .combo-box, .luxury-combo {
-    -fx-background-color: rgba(15, 14, 16, 0.9);
-    -fx-background-radius: 8;
-    -fx-border-color: #2b282e;
-    -fx-border-radius: 8;
+    -fx-background-color: #EFECE4;
+    -fx-background-radius: 18;
+    -fx-border-color: #E2DDD2;
+    -fx-border-radius: 18;
     -fx-border-width: 1;
-    -fx-padding: 2 6;
+    -fx-padding: 2 8;
 }
 
 .combo-box > .list-cell, .luxury-combo > .list-cell {
     -fx-padding: 4 8;
-    -fx-text-fill: #f5ebe0;
+    -fx-text-fill: #1B1E1C;
     -fx-font-size: 13px;
     -fx-font-weight: bold;
 }
 
 .combo-box-popup .list-view {
-    -fx-background-color: #171618;
-    -fx-border-color: #3b373d;
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #E2DDD2;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
 }
 
 .combo-box-popup .list-cell {
     -fx-background-color: transparent;
-    -fx-text-fill: #f5ebe0;
+    -fx-text-fill: #1B1E1C;
     -fx-font-size: 13px;
 }
 
 .combo-box-popup .list-cell:filled:hover {
-    -fx-background-color: #28262b;
-    -fx-text-fill: #baa487;
+    -fx-background-color: #F2F6F4;
+    -fx-text-fill: #2D4A3E;
 }
 
-/* 5. LISTVIEW (ZERO SCROLLBAR ORIZZONTALI & TEMA SCURO ELEGANTE) */
+/* ListView editoriale chiara */
 .list-view {
-    -fx-background-color: rgba(15, 14, 16, 0.75);
-    -fx-background-radius: 12;
-    -fx-border-color: rgba(186, 164, 135, 0.22);
-    -fx-border-radius: 12;
-    -fx-padding: 4;
+    -fx-background-color: #F7F4EE;
+    -fx-background-radius: 16;
+    -fx-border-color: #E2DDD2;
+    -fx-border-radius: 16;
+    -fx-padding: 6;
 }
 
 .list-view .scroll-bar:horizontal {
@@ -138,334 +353,415 @@
     -fx-max-height: 0;
 }
 
-.list-view .scroll-bar:horizontal .thumb,
-.list-view .scroll-bar:horizontal .track,
-.list-view .scroll-bar:horizontal .increment-button,
-.list-view .scroll-bar:horizontal .decrement-button {
-    -fx-pref-height: 0;
-    -fx-max-height: 0;
-    -fx-padding: 0;
-}
-
 .list-view .scroll-bar:vertical {
     -fx-background-color: transparent;
 }
 
 .list-view .scroll-bar:vertical .thumb {
-    -fx-background-color: #38353b;
-    -fx-background-radius: 4;
+    -fx-background-color: #CBC4B5;
+    -fx-background-radius: 6;
+}
+
+.list-view .scroll-bar:vertical .thumb:hover {
+    -fx-background-color: #2D4A3E;
 }
 
 .list-view .scroll-bar:vertical .track {
-    -fx-background-color: transparent;
+    -fx-background-color: #EFECE4;
+    -fx-background-radius: 6;
 }
 
 .list-view .list-cell {
     -fx-background-color: transparent;
     -fx-padding: 6 10;
-    -fx-text-fill: #ede6dc;
+    -fx-text-fill: #1B1E1C;
     -fx-font-size: 13.5px;
 }
 
 .list-view .list-cell:filled:selected, .list-view .list-cell:filled:selected:focused {
-    -fx-background-color: rgba(186, 164, 135, 0.22);
-    -fx-text-fill: #ffffff;
+    -fx-background-color: #E1EBE6;
+    -fx-text-fill: #1F352C;
     -fx-font-weight: bold;
-    -fx-background-radius: 8;
+    -fx-background-radius: 10;
 }
 
 .list-view .list-cell:filled:hover {
-    -fx-background-color: rgba(45, 42, 48, 0.6);
-    -fx-background-radius: 8;
+    -fx-background-color: #EFECE4;
+    -fx-background-radius: 10;
 }
 
-/* 6. TABPANE & NAVIGATION */
-.tab-pane .tab-header-area .tab-header-background {
-    -fx-background-color: rgba(13, 12, 14, 0.85);
-    -fx-background-radius: 10;
-    -fx-border-color: rgba(186, 164, 135, 0.18);
-    -fx-border-radius: 10;
+/* TabPane superiore a pillole (stile Cliente Salotto) */
+.tab-pane:top {
+    -fx-background-color: transparent;
+}
+
+.tab-pane:top .tab-header-area {
+    -fx-padding: 6 0 10 0;
+}
+
+.tab-pane:top .tab-header-area .tab-header-background {
+    -fx-background-color: #f3eae5;
+    -fx-background-radius: 26;
+    -fx-border-color: #e9dbdf;
+    -fx-border-radius: 26;
     -fx-border-width: 1;
 }
 
-.tab-pane .tab {
+.tab-pane:top .tab {
     -fx-background-color: transparent;
-    -fx-background-radius: 8 8 0 0;
+    -fx-background-radius: 22;
+    -fx-border-color: transparent;
+    -fx-border-radius: 22;
+    -fx-padding: 7 16;
+    -fx-cursor: hand;
+}
+
+.tab-pane:top .tab:hover {
+    -fx-background-color: rgba(255, 255, 255, 0.65);
+}
+
+.tab-pane:top .tab:selected {
+    -fx-background-color: #764c86;
+    -fx-border-color: #764c86;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(118, 76, 134, 0.24), 8, 0, 0, 2);
+}
+
+.tab-pane:top .tab .tab-label,
+.tab-pane:top .tab .pill-tab-label {
+    -fx-text-fill: #5e4b62;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}
+
+.tab-pane:top .tab:selected .tab-label,
+.tab-pane:top .tab:selected .pill-tab-label {
+    -fx-text-fill: #ffffff;
+}
+
+.tab-pane:top .focus-indicator {
+    -fx-border-color: transparent;
+}
+
+/* Barra laterale GUI 2 (Maestro e Dipendente) */
+.tab-pane:left {
+    -fx-background-color: transparent;
+}
+
+.tab-pane:left .tab-header-area {
+    -fx-padding: 6 10 6 4;
+}
+
+.tab-pane:left .tab-header-area .tab-header-background {
+    -fx-background-color: #fffcf9;
+    -fx-background-radius: 20;
+    -fx-border-color: #e9dbdf;
+    -fx-border-radius: 20;
+    -fx-border-width: 1;
+    -fx-effect: dropshadow(gaussian, rgba(86, 61, 73, 0.08), 14, 0, 0, 4);
+}
+
+.tab-pane:left .tab {
+    -fx-background-color: transparent;
+    -fx-background-radius: 12;
+    -fx-border-color: transparent;
+    -fx-border-radius: 12;
     -fx-padding: 6 10;
     -fx-cursor: hand;
 }
 
-.tab-pane .tab:selected {
-    -fx-background-color: #baa487;
+.tab-pane:left .tab:hover {
+    -fx-background-color: #f4eaf5;
 }
 
-.tab-pane .tab .tab-label {
-    -fx-text-fill: #b5a898;
+.tab-pane:left .tab:selected {
+    -fx-background-color: #eee2ee;
+    -fx-border-color: #ddcddc #ddcddc #ddcddc #764c86;
+    -fx-border-width: 1 1 1 3.5;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+}
+
+.tab-pane:left .tab .tab-label {
+    -fx-text-fill: #6f5c74;
     -fx-font-weight: bold;
-    -fx-font-size: 12.5px;
+    -fx-font-size: 13px;
 }
 
-.tab-pane .tab:selected .tab-label {
-    -fx-text-fill: #141312;
+.sidebar-tab-label {
+    -fx-text-fill: #6f5c74;
     -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-alignment: CENTER_LEFT;
+    -fx-pref-width: 146;
+    -fx-min-width: 146;
+    -fx-padding: 0 6;
 }
 
-.tab-pane .tab:hover .tab-label {
-    -fx-text-fill: #ede6dc;
+.tab-pane:left .tab:selected .sidebar-tab-label {
+    -fx-text-fill: #5e316f;
 }
 
-/* 7. BOTTONI & AZIONI (NERO, GRIGIO, ORO CHAMPAGNE) */
+.tab-pane:left .tab:hover .sidebar-tab-label {
+    -fx-text-fill: #764c86;
+}
+
+.tab-pane:left .focus-indicator {
+    -fx-border-color: transparent;
+}
+
+/* Bottoni Provenza Viola, Lavanda e Crema */
 .btn-primary, .luxury-gold-btn {
-    -fx-background-color: #baa487;
-    -fx-text-fill: #141312;
-    -fx-font-family: "Georgia", serif;
+    -fx-background-color: linear-gradient(to right, #9366a0, #6d427b);
+    -fx-text-fill: #ffffff;
     -fx-font-weight: bold;
-    -fx-font-size: 13.5px;
-    -fx-background-radius: 10;
-    -fx-padding: 9 18;
+    -fx-font-size: 13px;
+    -fx-background-radius: 22;
+    -fx-padding: 8 18;
     -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(118, 76, 134, 0.28), 10, 0, 0, 3);
 }
 
 .btn-primary:hover, .luxury-gold-btn:hover {
-    -fx-background-color: #c9b499;
+    -fx-background-color: linear-gradient(to right, #835691, #5e316f);
+}
+
+.btn-terracotta {
+    -fx-background-color: linear-gradient(to right, #9366a0, #6d427b);
+    -fx-text-fill: #ffffff;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-background-radius: 22;
+    -fx-padding: 9 20;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(118, 76, 134, 0.30), 12, 0, 0, 4);
+}
+
+.btn-terracotta:hover {
+    -fx-background-color: linear-gradient(to right, #835691, #5e316f);
 }
 
 .btn-outline, .luxury-outline-btn {
-    -fx-background-color: rgba(28, 27, 30, 0.85);
-    -fx-text-fill: #f5ebe0;
-    -fx-border-color: rgba(186, 164, 135, 0.35);
-    -fx-border-radius: 10;
-    -fx-background-radius: 10;
+    -fx-background-color: #f3eae5;
+    -fx-text-fill: #37253d;
+    -fx-border-color: #ddcddc;
+    -fx-border-radius: 22;
+    -fx-background-radius: 22;
     -fx-border-width: 1;
     -fx-font-weight: bold;
-    -fx-font-size: 13px;
-    -fx-padding: 8 15;
+    -fx-font-size: 12.5px;
+    -fx-padding: 7 15;
     -fx-cursor: hand;
 }
 
 .btn-outline:hover, .luxury-outline-btn:hover {
-    -fx-background-color: #36343a;
-    -fx-border-color: #baa487;
-    -fx-text-fill: #ffffff;
+    -fx-background-color: #eadbe6;
+    -fx-border-color: #764c86;
+    -fx-text-fill: #5e316f;
 }
 
-.btn-warm {
-    -fx-background-color: rgba(38, 36, 32, 0.9);
-    -fx-text-fill: #d8c6ad;
-    -fx-border-color: rgba(186, 164, 135, 0.45);
-    -fx-border-radius: 10;
-    -fx-background-radius: 10;
+.luxury-sub-btn {
+    -fx-background-color: rgba(243, 234, 229, 0.88);
+    -fx-text-fill: #5e316f;
+    -fx-border-color: #d6bfd9;
+    -fx-border-radius: 22;
+    -fx-background-radius: 22;
+    -fx-border-width: 1;
     -fx-font-weight: bold;
-    -fx-font-size: 13px;
-    -fx-padding: 8 15;
-    -fx-cursor: hand;
-}
-
-.btn-warm:hover {
-    -fx-background-color: #baa487;
-    -fx-text-fill: #141312;
-}
-
-.btn-sage {
-    -fx-background-color: #244234;
-    -fx-text-fill: #d1fae5;
-    -fx-border-color: #2f6049;
-    -fx-border-radius: 10;
-    -fx-background-radius: 10;
-    -fx-font-weight: bold;
-    -fx-font-size: 13px;
+    -fx-font-size: 12.5px;
     -fx-padding: 8 16;
     -fx-cursor: hand;
 }
 
+.luxury-sub-btn:hover {
+    -fx-background-color: #eee2ee;
+    -fx-border-color: #764c86;
+    -fx-text-fill: #37253d;
+}
+
+.btn-warm {
+    -fx-background-color: #eee2ee;
+    -fx-text-fill: #5e316f;
+    -fx-border-color: #c8a8d4;
+    -fx-border-radius: 22;
+    -fx-background-radius: 22;
+    -fx-font-weight: bold;
+    -fx-font-size: 12.5px;
+    -fx-padding: 7 15;
+    -fx-cursor: hand;
+}
+
+.btn-warm:hover {
+    -fx-background-color: #764c86;
+    -fx-text-fill: #ffffff;
+}
+
+.btn-sage {
+    -fx-background-color: linear-gradient(to right, #9366a0, #6d427b);
+    -fx-text-fill: #ffffff;
+    -fx-border-color: #764c86;
+    -fx-border-radius: 22;
+    -fx-background-radius: 22;
+    -fx-font-weight: bold;
+    -fx-font-size: 12.5px;
+    -fx-padding: 7 16;
+    -fx-cursor: hand;
+}
+
 .btn-sage:hover {
-    -fx-background-color: #2e5442;
+    -fx-background-color: #5e316f;
 }
 
 .btn-danger {
-    -fx-background-color: #421d1d;
-    -fx-text-fill: #fee2e2;
-    -fx-border-color: #6e2828;
-    -fx-border-radius: 10;
-    -fx-background-radius: 10;
+    -fx-background-color: #FCF5F2;
+    -fx-text-fill: #B91C1C;
+    -fx-border-color: #FCA5A5;
+    -fx-border-radius: 22;
+    -fx-background-radius: 22;
     -fx-font-weight: bold;
-    -fx-font-size: 13px;
-    -fx-padding: 8 15;
+    -fx-font-size: 12.5px;
+    -fx-padding: 7 15;
     -fx-cursor: hand;
 }
 
 .btn-danger:hover {
-    -fx-background-color: #572424;
+    -fx-background-color: #FEE2E2;
 }
 
-.luxury-sub-btn {
-    -fx-background-color: transparent;
-    -fx-text-fill: #b5a898;
-    -fx-border-color: rgba(186, 164, 135, 0.30);
-    -fx-border-radius: 8;
-    -fx-background-radius: 8;
-    -fx-border-width: 1;
-    -fx-font-family: "Georgia", serif;
-    -fx-font-size: 12.5px;
-    -fx-font-weight: bold;
-    -fx-padding: 7 14;
-    -fx-cursor: hand;
-}
-
-.luxury-sub-btn:hover {
-    -fx-border-color: #3b3734;
-    -fx-text-fill: #baa487;
-    -fx-background-color: #171617;
-}
-
-/* 8. GUSTI CARDS BOUTIQUE GELATI & DOLCI */
-.gusto-card {
-    -fx-padding: 8 12;
-    -fx-background-color: rgba(24, 23, 26, 0.9);
-    -fx-border-color: rgba(186, 164, 135, 0.22);
-    -fx-border-radius: 10;
-    -fx-background-radius: 10;
-    -fx-cursor: hand;
-}
-
-.gusto-card:hover {
-    -fx-background-color: rgba(36, 34, 38, 0.95);
-    -fx-border-color: #baa487;
-}
-
-.gusto-card-title {
-    -fx-font-weight: bold;
-    -fx-font-size: 14.5px;
-    -fx-text-fill: #f5f0e6;
-}
-
-.gusto-card-desc {
-    -fx-font-size: 12.5px;
-    -fx-text-fill: #c7beb2;
-}
-
-.gusto-card-price {
-    -fx-font-weight: bold;
-    -fx-font-size: 13px;
-    -fx-text-fill: #baa487;
-    -fx-padding: 3 8;
-    -fx-background-color: rgba(186, 164, 135, 0.16);
-    -fx-border-color: rgba(186, 164, 135, 0.3);
-    -fx-border-radius: 6;
-    -fx-background-radius: 6;
-}
-
-/* 9. CARRELLO ED ELEMENTI COMANDA */
-.carrello-item {
-    -fx-background-color: rgba(26, 25, 28, 0.9);
-    -fx-border-color: rgba(186, 164, 135, 0.25);
-    -fx-border-radius: 8;
-    -fx-background-radius: 8;
-    -fx-padding: 6 10;
-}
-
-.ordine-badge-id {
-    -fx-background-color: #baa487;
-    -fx-text-fill: #141312;
-    -fx-font-weight: bold;
-    -fx-font-size: 12.5px;
-    -fx-padding: 3 8;
-    -fx-background-radius: 6;
-}
-
-.ordine-badge-stato {
-    -fx-background-color: rgba(36, 66, 52, 0.85);
-    -fx-text-fill: #a7f3d0;
-    -fx-font-weight: bold;
-    -fx-font-size: 12px;
-    -fx-padding: 2 7;
-    -fx-background-radius: 6;
-}
-
-/* 10. SCROLLPANE & SEPARATORI */
+/* ScrollPane raffinata */
 .scroll-pane {
     -fx-background-color: transparent;
     -fx-background: transparent;
 }
 
+.scroll-pane > .viewport {
+    -fx-background-color: transparent;
+}
+
+.scroll-pane .scroll-bar:horizontal,
+.scroll-pane .scroll-bar:vertical {
+    -fx-background-color: transparent;
+}
+
+.scroll-pane .scroll-bar:horizontal .track,
+.scroll-pane .scroll-bar:vertical .track {
+    -fx-background-color: #EFECE4;
+    -fx-background-radius: 6;
+}
+
+.scroll-pane .scroll-bar:horizontal .thumb,
+.scroll-pane .scroll-bar:vertical .thumb {
+    -fx-background-color: #CBC4B5;
+    -fx-background-radius: 6;
+}
+
+.scroll-pane .scroll-bar:horizontal .thumb:hover,
+.scroll-pane .scroll-bar:vertical .thumb:hover {
+    -fx-background-color: #2D4A3E;
+}
+
+.scroll-pane .scroll-bar .increment-button,
+.scroll-pane .scroll-bar .decrement-button {
+    -fx-padding: 0;
+    -fx-pref-width: 0;
+    -fx-pref-height: 0;
+    -fx-opacity: 0;
+}
+
+.scroll-pane .scroll-bar:horizontal {
+    -fx-pref-height: 7;
+    -fx-max-height: 7;
+}
+
+.scroll-pane .scroll-bar:vertical {
+    -fx-pref-width: 7;
+    -fx-max-width: 7;
+}
+
 .separator .line {
-    -fx-border-color: rgba(186, 164, 135, 0.22);
+    -fx-border-color: #E2DDD2;
     -fx-border-width: 1;
 }
 
 .check-box {
-    -fx-text-fill: #ded7cd;
+    -fx-text-fill: #1B1E1C;
     -fx-font-size: 13px;
 }
 
 .check-box .box {
-    -fx-background-color: #121113;
-    -fx-border-color: #3b373d;
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #CBC4B5;
+    -fx-border-radius: 4;
+}
+
+.check-box:selected .box {
+    -fx-background-color: #2D4A3E;
+    -fx-border-color: #2D4A3E;
 }
 
 .check-box:selected .mark {
-    -fx-background-color: #baa487;
+    -fx-background-color: #FFFFFF;
 }
 
 .date-picker .text-field {
-    -fx-background-color: rgba(13, 12, 14, 0.9);
-    -fx-text-fill: #ede6dc;
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #1B1E1C;
 }
 
-/* Grafici statistiche Maestro */
+/* Grafici statistiche Maestro in Salvia e Terracotta */
 .chart {
     -fx-background-color: transparent;
     -fx-padding: 6;
 }
 
 .chart-plot-background {
-    -fx-background-color: rgba(14, 13, 16, 0.65);
-    -fx-background-radius: 8;
+    -fx-background-color: #F7F4EE;
+    -fx-background-radius: 12;
 }
 
 .chart-vertical-grid-lines, .chart-horizontal-grid-lines {
-    -fx-stroke: rgba(186, 164, 135, 0.16);
+    -fx-stroke: #E2DDD2;
 }
 
 .axis {
-    -fx-tick-label-fill: #ded7cd;
+    -fx-tick-label-fill: #686D69;
     -fx-font-size: 11.5px;
 }
 
 .axis-label {
-    -fx-text-fill: #baa487;
+    -fx-text-fill: #5e316f;
     -fx-font-weight: bold;
 }
 
 .default-color0.chart-bar {
-    -fx-bar-fill: #baa487;
+    -fx-bar-fill: #764c86;
     -fx-background-radius: 6 6 0 0;
 }
 
 .chart-pie-label {
-    -fx-fill: #f5ebe0;
+    -fx-fill: #37253d;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
 }
 
 .chart-pie-label-line {
-    -fx-stroke: rgba(186, 164, 135, 0.55);
+    -fx-stroke: #764c86;
 }
 
-.default-color0.chart-pie { -fx-pie-color: #10b981; }
-.default-color1.chart-pie { -fx-pie-color: #f59e0b; }
-.default-color2.chart-pie { -fx-pie-color: #ef4444; }
+.default-color0.chart-pie { -fx-pie-color: #764c86; }
+.default-color1.chart-pie { -fx-pie-color: #c9a7d6; }
+.default-color2.chart-pie { -fx-pie-color: #ad443f; }
 
 .chart-legend {
     -fx-background-color: transparent;
 }
 
 .chart-legend-item {
-    -fx-text-fill: #f5ebe0;
+    -fx-text-fill: #1B1E1C;
     -fx-font-size: 12px;
 }
 
-/* Pannello Centro Urgenze (stile minimal macOS) */
+/* Pannello Centro Urgenze */
 .urgenze-list {
     -fx-background-color: transparent;
     -fx-border-color: transparent;
@@ -492,7 +788,7 @@
 
 .urgenze-scroll .scroll-bar:vertical .thumb,
 .urgenze-list .scroll-bar:vertical .thumb {
-    -fx-background-color: rgba(255, 255, 255, 0.18);
+    -fx-background-color: #CBC4B5;
     -fx-background-radius: 6;
 }
 

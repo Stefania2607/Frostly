@@ -1,6 +1,7 @@
 package bean;
 
 import frostly.exception.DatiNonValidiException;
+import java.util.regex.Pattern;
 
 /**
  * Bean per il Login (Sign In) e la Registrazione (Sign Up):
@@ -8,10 +9,14 @@ import frostly.exception.DatiNonValidiException;
  */
 public class LoginBean {
 
+    private static final Pattern EMAIL_PATTERN =
+            Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}$");
+
     private String nome;
     private String cognome;
     private String email;
     private String password;
+    private String confermaPassword;
     private String ruoloScelto;
     private String ruoloAutenticato;
     private String nomeCompleto;
@@ -51,10 +56,22 @@ public class LoginBean {
     }
 
     public final void setEmail(String email) throws DatiNonValidiException {
-        if (email == null || email.trim().isEmpty() || !email.contains("@")) {
-            throw new DatiNonValidiException("Email non valida: deve contenere '@'.");
+        String pulita = email != null ? email.trim() : "";
+        if (!isEmailValida(pulita)) {
+            throw new DatiNonValidiException(
+                    "Email non valida: inserire un indirizzo reale (es. nome@dominio.it).");
         }
-        this.email = email.trim();
+        this.email = pulita;
+    }
+
+    public static boolean isEmailValida(String email) {
+        if (email == null || email.isEmpty() || email.length() > 254) {
+            return false;
+        }
+        if (email.startsWith(".") || email.contains("..") || email.contains(".@") || email.contains("@.")) {
+            return false;
+        }
+        return EMAIL_PATTERN.matcher(email).matches();
     }
 
     public String getPassword() {
@@ -66,6 +83,43 @@ public class LoginBean {
             throw new DatiNonValidiException("Password non valida: inserire almeno 4 caratteri.");
         }
         this.password = password;
+    }
+
+    /**
+     * Imposta e valida password + conferma password in fase di registrazione:
+     * richiede almeno 4 lettere, almeno 1 numero e piena corrispondenza tra i due campi.
+     */
+    public final void setPasswordRegistrazione(String password, String confermaPassword) throws DatiNonValidiException {
+        validaPasswordRegistrazione(password);
+        if (confermaPassword == null || !password.equals(confermaPassword)) {
+            throw new DatiNonValidiException("Le due password non coincidono: reinserisci la stessa password.");
+        }
+        this.password = password;
+        this.confermaPassword = confermaPassword;
+    }
+
+    public static void validaPasswordRegistrazione(String password) throws DatiNonValidiException {
+        if (password == null || password.isBlank()) {
+            throw new DatiNonValidiException("Password non valida: inserire almeno 4 lettere e 1 numero.");
+        }
+        int lettere = 0;
+        int numeri = 0;
+        for (int i = 0; i < password.length(); i++) {
+            char c = password.charAt(i);
+            if (Character.isLetter(c)) {
+                lettere++;
+            } else if (Character.isDigit(c)) {
+                numeri++;
+            }
+        }
+        if (lettere < 4 || numeri < 1) {
+            throw new DatiNonValidiException(
+                    "Password troppo debole: deve contenere almeno 4 lettere e 1 numero.");
+        }
+    }
+
+    public String getConfermaPassword() {
+        return confermaPassword;
     }
 
     public String getRuoloScelto() {

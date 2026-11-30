@@ -30,7 +30,7 @@ import javafx.util.Duration;
 
 /**
  * Vista grafica della schermata pubblica delle recensioni (consultabile senza accesso).
- * Adatta il layout moderno a card e statistiche interattive al tema scuro e oro champagne di Frostly.
+ * Adatta il layout moderno a card e statistiche interattive al tema Provenza (crema e lavanda) di Frostly.
  */
 public class RecensioniPubblicheView {
 
@@ -45,11 +45,11 @@ public class RecensioniPubblicheView {
     private static final String SORT_BASSE = "Valutazione più bassa";
 
     private static final String[][] AVATAR_PALETTE = {
-        {"rgba(186, 164, 135, 0.20)", "#e3cfa8", "rgba(186, 164, 135, 0.45)"},
-        {"rgba(46, 125, 50, 0.22)", "#81c784", "rgba(129, 199, 132, 0.40)"},
-        {"rgba(171, 71, 188, 0.20)", "#ce93d8", "rgba(206, 147, 216, 0.40)"},
-        {"rgba(2, 136, 209, 0.20)", "#81d4fa", "rgba(129, 212, 250, 0.40)"},
-        {"rgba(216, 67, 21, 0.20)", "#ffab91", "rgba(255, 171, 145, 0.40)"}
+        {"#f3e8f6", "#5e316f", "#d6bfd9"},
+        {"#e6f4ea", "#1e6b3a", "#b7dfc4"},
+        {"#f8eaf2", "#8e3a6c", "#e4c2d5"},
+        {"#e8f1fb", "#25578f", "#bfd6f2"},
+        {"#fdf0e6", "#9a521f", "#eccfb8"}
     };
 
     private final VBox container;
@@ -99,25 +99,25 @@ public class RecensioniPubblicheView {
         HBox.setHgrow(headerTesti, Priority.ALWAYS);
 
         Label badge = new Label("🛡  FEEDBACK AUTENTICI");
-        badge.setStyle("-fx-background-color: rgba(186, 164, 135, 0.14); -fx-text-fill: #baa487; "
+        badge.setStyle("-fx-background-color: #f3e8f6; -fx-text-fill: #5e316f; "
                 + "-fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 4 12; "
-                + "-fx-background-radius: 20; -fx-border-color: rgba(186, 164, 135, 0.35); -fx-border-radius: 20;");
+                + "-fx-background-radius: 20; -fx-border-color: #d6bfd9; -fx-border-radius: 20;");
 
         Label titolo = new Label("Cosa dicono i nostri clienti");
-        titolo.setStyle("-fx-font-family: 'Georgia'; -fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: #f5ebe0;");
+        titolo.setStyle("-fx-font-family: 'Georgia'; -fx-font-size: 28px; -fx-font-weight: bold; -fx-text-fill: #37253d;");
 
         Label sottotitolo = new Label("Scopri le esperienze reali di chi ha già scelto i nostri gelati e dolci artigianali. Ogni recensione è verificata per garantirti la massima trasparenza.");
         sottotitolo.setWrapText(true);
         sottotitolo.setMaxWidth(640);
-        sottotitolo.setStyle("-fx-font-size: 13.5px; -fx-text-fill: #a89f92; -fx-line-spacing: 2;");
+        sottotitolo.setStyle("-fx-font-size: 13.5px; -fx-text-fill: #6e6172; -fx-line-spacing: 2;");
 
         headerTesti.getChildren().addAll(badge, titolo, sottotitolo);
 
         Button btnScrivi = new Button("✍️  Scrivi una recensione");
         btnScrivi.setMinWidth(Region.USE_PREF_SIZE);
-        btnScrivi.setStyle("-fx-background-color: linear-gradient(to bottom, #c9b293, #967c5c); -fx-text-fill: #141216; "
-                + "-fx-font-weight: bold; -fx-font-size: 13.5px; -fx-background-radius: 12; -fx-padding: 11 20; -fx-cursor: hand; "
-                + "-fx-effect: dropshadow(gaussian, rgba(186,164,135,0.28), 12, 0, 0, 3);");
+        btnScrivi.setStyle("-fx-background-color: linear-gradient(to right, #9366a0, #6d427b); -fx-text-fill: #ffffff; "
+                + "-fx-font-weight: bold; -fx-font-size: 13.5px; -fx-background-radius: 22; -fx-padding: 11 22; -fx-cursor: hand; "
+                + "-fx-effect: dropshadow(gaussian, rgba(118,76,134,0.28), 12, 0, 0, 3);");
         btnScrivi.setOnAction(e -> mostraRichiestaLogin());
 
         header.getChildren().addAll(headerTesti, btnScrivi);
@@ -125,37 +125,37 @@ public class RecensioniPubblicheView {
         // 2. Card Riepilogo Statistiche
         HBox cardStats = new HBox(28);
         cardStats.setAlignment(Pos.CENTER_LEFT);
-        cardStats.setStyle("-fx-background-color: rgba(24, 21, 28, 0.92); -fx-background-radius: 18; "
-                + "-fx-border-color: rgba(186, 164, 135, 0.28); -fx-border-radius: 18; -fx-border-width: 1; "
-                + "-fx-padding: 22 26; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.40), 14, 0, 0, 4);");
+        cardStats.setStyle("-fx-background-color: #fffcf9; -fx-background-radius: 20; "
+                + "-fx-border-color: #e9dbdf; -fx-border-radius: 20; -fx-border-width: 1; "
+                + "-fx-padding: 22 26; -fx-effect: dropshadow(gaussian, rgba(86,61,73,0.10), 14, 0, 0, 4);");
 
         VBox colSinistra = new VBox(8);
         colSinistra.setAlignment(Pos.CENTER_LEFT);
         colSinistra.setMinWidth(260);
         colSinistra.setPrefWidth(275);
-        colSinistra.setStyle("-fx-border-color: transparent rgba(186,164,135,0.18) transparent transparent; "
+        colSinistra.setStyle("-fx-border-color: transparent #e9dbdf transparent transparent; "
                 + "-fx-border-width: 1; -fx-padding: 0 24 0 0;");
 
         HBox rigaPunteggio = new HBox(8);
         rigaPunteggio.setAlignment(Pos.BASELINE_LEFT);
 
         lblMedia = new Label("5.0");
-        lblMedia.setStyle("-fx-font-family: 'Georgia'; -fx-font-size: 46px; -fx-font-weight: bold; -fx-text-fill: #f5ebe0;");
+        lblMedia.setStyle("-fx-font-family: 'Georgia'; -fx-font-size: 46px; -fx-font-weight: bold; -fx-text-fill: #37253d;");
 
         Label lblSuCinque = new Label("/ 5");
-        lblSuCinque.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #8c837b;");
+        lblSuCinque.setStyle("-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #764c86;");
         rigaPunteggio.getChildren().addAll(lblMedia, lblSuCinque);
 
         lblStelleMedia = new Label("★★★★★");
-        lblStelleMedia.setStyle("-fx-font-size: 20px; -fx-text-fill: #e2b659; -fx-letter-spacing: 2px;");
+        lblStelleMedia.setStyle("-fx-font-size: 20px; -fx-text-fill: #d49a2a; -fx-letter-spacing: 2px;");
 
         lblTotaleRecensioni = new Label("Basato su 0 recensioni verificate");
-        lblTotaleRecensioni.setStyle("-fx-font-size: 13px; -fx-text-fill: #ded7cd;");
+        lblTotaleRecensioni.setStyle("-fx-font-size: 13px; -fx-text-fill: #5e525e;");
 
         lblConsiglia = new Label("📈  Il 100% consiglia Frostly");
-        lblConsiglia.setStyle("-fx-background-color: rgba(46, 125, 50, 0.20); -fx-text-fill: #81c784; "
+        lblConsiglia.setStyle("-fx-background-color: #e6f4ea; -fx-text-fill: #1e6b3a; "
                 + "-fx-font-size: 12px; -fx-font-weight: bold; -fx-padding: 5 11; "
-                + "-fx-background-radius: 10; -fx-border-color: rgba(129, 199, 132, 0.30); -fx-border-radius: 10;");
+                + "-fx-background-radius: 10; -fx-border-color: #b7dfc4; -fx-border-radius: 10;");
         VBox.setMargin(lblConsiglia, new Insets(4, 0, 0, 0));
 
         colSinistra.getChildren().addAll(rigaPunteggio, lblStelleMedia, lblTotaleRecensioni, lblConsiglia);
@@ -178,7 +178,7 @@ public class RecensioniPubblicheView {
         boxOrdinamento.setAlignment(Pos.CENTER_RIGHT);
 
         Label lblOrdina = new Label("ORDINA PER:");
-        lblOrdina.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #a89f92;");
+        lblOrdina.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #764c86;");
 
         ComboBox<String> comboOrdina = new ComboBox<>(FXCollections.observableArrayList(
                 SORT_RECENTI, SORT_UTILI, SORT_ALTE, SORT_BASSE));
@@ -198,17 +198,17 @@ public class RecensioniPubblicheView {
         // 4. Banner filtro attivo (nascosto di default)
         bannerFiltroAttivo = new HBox(12);
         bannerFiltroAttivo.setAlignment(Pos.CENTER_LEFT);
-        bannerFiltroAttivo.setStyle("-fx-background-color: rgba(186, 164, 135, 0.12); -fx-background-radius: 12; "
-                + "-fx-border-color: rgba(186, 164, 135, 0.30); -fx-border-radius: 12; -fx-padding: 9 16;");
+        bannerFiltroAttivo.setStyle("-fx-background-color: #f3e8f6; -fx-background-radius: 14; "
+                + "-fx-border-color: #d6bfd9; -fx-border-radius: 14; -fx-padding: 9 16;");
         bannerFiltroAttivo.setVisible(false);
         bannerFiltroAttivo.setManaged(false);
 
         lblTestoFiltroAttivo = new Label();
-        lblTestoFiltroAttivo.setStyle("-fx-font-size: 13px; -fx-text-fill: #f5ebe0;");
+        lblTestoFiltroAttivo.setStyle("-fx-font-size: 13px; -fx-text-fill: #37253d;");
         HBox.setHgrow(lblTestoFiltroAttivo, Priority.ALWAYS);
 
         Button btnResetBanner = new Button("Mostra tutte");
-        btnResetBanner.setStyle("-fx-background-color: transparent; -fx-text-fill: #baa487; -fx-font-weight: bold; "
+        btnResetBanner.setStyle("-fx-background-color: transparent; -fx-text-fill: #5e316f; -fx-font-weight: bold; "
                 + "-fx-font-size: 12.5px; -fx-underline: true; -fx-cursor: hand; -fx-padding: 2 6;");
         btnResetBanner.setOnAction(e -> resetFiltri());
 
@@ -230,21 +230,21 @@ public class RecensioniPubblicheView {
         // 6. Stato vuoto
         boxStatoVuoto = new VBox(10);
         boxStatoVuoto.setAlignment(Pos.CENTER);
-        boxStatoVuoto.setStyle("-fx-background-color: rgba(24, 21, 28, 0.85); -fx-background-radius: 18; "
-                + "-fx-border-color: rgba(186, 164, 135, 0.22); -fx-border-radius: 18; -fx-padding: 40 24;");
+        boxStatoVuoto.setStyle("-fx-background-color: #fffcf9; -fx-background-radius: 18; "
+                + "-fx-border-color: #e9dbdf; -fx-border-radius: 18; -fx-padding: 40 24;");
         boxStatoVuoto.setVisible(false);
         boxStatoVuoto.setManaged(false);
 
         Label lblIconaVuoto = new Label("🔍");
-        lblIconaVuoto.setStyle("-fx-font-size: 28px; -fx-background-color: rgba(186,164,135,0.12); "
+        lblIconaVuoto.setStyle("-fx-font-size: 28px; -fx-background-color: #f3e8f6; "
                 + "-fx-padding: 10 14; -fx-background-radius: 16;");
         Label lblTitVuoto = new Label("Nessuna recensione trovata");
-        lblTitVuoto.setStyle("-fx-font-family: 'Georgia'; -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #f5ebe0;");
+        lblTitVuoto.setStyle("-fx-font-family: 'Georgia'; -fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: #37253d;");
         Label lblSubVuoto = new Label("Non ci sono ancora recensioni che corrispondono al filtro selezionato.");
-        lblSubVuoto.setStyle("-fx-font-size: 13px; -fx-text-fill: #a89f92;");
+        lblSubVuoto.setStyle("-fx-font-size: 13px; -fx-text-fill: #6e6172;");
         Button btnReimposta = new Button("Reimposta filtri");
-        btnReimposta.setStyle("-fx-background-color: linear-gradient(to bottom, #baa487, #8c7355); -fx-text-fill: #141216; "
-                + "-fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 10; -fx-padding: 8 18; -fx-cursor: hand;");
+        btnReimposta.setStyle("-fx-background-color: linear-gradient(to right, #9366a0, #6d427b); -fx-text-fill: #ffffff; "
+                + "-fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 20; -fx-padding: 8 18; -fx-cursor: hand;");
         btnReimposta.setOnAction(e -> resetFiltri());
         VBox.setMargin(btnReimposta, new Insets(6, 0, 0, 0));
 
@@ -253,14 +253,14 @@ public class RecensioniPubblicheView {
         // 7. Footer discreto
         HBox footer = new HBox(12);
         footer.setAlignment(Pos.CENTER_LEFT);
-        footer.setStyle("-fx-border-color: rgba(186,164,135,0.16) transparent transparent transparent; "
+        footer.setStyle("-fx-border-color: #e9dbdf transparent transparent transparent; "
                 + "-fx-border-width: 1; -fx-padding: 14 4 0 4;");
         Label lblFootLeft = new Label("Sistema di Recensioni Certificate Frostly • Trasparenza e Qualità dal 1984");
-        lblFootLeft.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #8c837b;");
+        lblFootLeft.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #756978;");
         Region spFoot = new Region();
         HBox.setHgrow(spFoot, Priority.ALWAYS);
         Label lblFootRight = new Label("Accedi o registrati per lasciare il tuo feedback o votare le recensioni utili.");
-        lblFootRight.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #8c837b; -fx-font-style: italic;");
+        lblFootRight.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #756978; -fx-font-style: italic;");
         footer.getChildren().addAll(lblFootLeft, spFoot, lblFootRight);
 
         container.getChildren().addAll(header, cardStats, barraFiltri, bannerFiltroAttivo, grigliaRecensioni, boxStatoVuoto, footer);
@@ -295,12 +295,12 @@ public class RecensioniPubblicheView {
             HBox riga = new HBox(12);
             riga.setAlignment(Pos.CENTER_LEFT);
             riga.setStyle(attiva
-                    ? "-fx-background-color: rgba(186, 164, 135, 0.16); -fx-background-radius: 10; "
-                      + "-fx-border-color: rgba(186, 164, 135, 0.45); -fx-border-radius: 10; -fx-padding: 5 10; -fx-cursor: hand;"
+                    ? "-fx-background-color: #f3e8f6; -fx-background-radius: 10; "
+                      + "-fx-border-color: #c8a8d4; -fx-border-radius: 10; -fx-padding: 5 10; -fx-cursor: hand;"
                     : "-fx-background-color: transparent; -fx-background-radius: 10; -fx-padding: 5 10; -fx-cursor: hand;");
             riga.setOnMouseEntered(e -> {
                 if (!filtroStella.equals(filtroAttivo)) {
-                    riga.setStyle("-fx-background-color: rgba(255, 255, 255, 0.04); -fx-background-radius: 10; -fx-padding: 5 10; -fx-cursor: hand;");
+                    riga.setStyle("-fx-background-color: #f9f1f7; -fx-background-radius: 10; -fx-padding: 5 10; -fx-cursor: hand;");
                 }
             });
             riga.setOnMouseExited(e -> {
@@ -312,19 +312,19 @@ public class RecensioniPubblicheView {
 
             Label lblStella = new Label(stella + " ★");
             lblStella.setMinWidth(38);
-            lblStella.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #e2b659;");
+            lblStella.setStyle("-fx-font-size: 13px; -fx-font-weight: bold; -fx-text-fill: #d49a2a;");
 
             StackPane track = new StackPane();
             track.setAlignment(Pos.CENTER_LEFT);
             track.setPrefHeight(10);
             track.setMaxHeight(10);
-            track.setStyle("-fx-background-color: rgba(255, 255, 255, 0.08); -fx-background-radius: 6;");
+            track.setStyle("-fx-background-color: #f3eae5; -fx-background-radius: 6;");
             HBox.setHgrow(track, Priority.ALWAYS);
 
             Region fill = new Region();
             fill.setPrefHeight(10);
             fill.setMaxHeight(10);
-            fill.setStyle("-fx-background-color: linear-gradient(to right, #baa487, #e2b659); -fx-background-radius: 6;");
+            fill.setStyle("-fx-background-color: linear-gradient(to right, #9366a0, #764c86); -fx-background-radius: 6;");
             fill.maxWidthProperty().bind(track.widthProperty().multiply(perc / 100.0));
             fill.prefWidthProperty().bind(track.widthProperty().multiply(perc / 100.0));
 
@@ -333,7 +333,7 @@ public class RecensioniPubblicheView {
             Label lblPerc = new Label(perc + "%");
             lblPerc.setMinWidth(40);
             lblPerc.setAlignment(Pos.CENTER_RIGHT);
-            lblPerc.setStyle("-fx-font-size: 12.5px; -fx-font-weight: bold; -fx-text-fill: #a89f92;");
+            lblPerc.setStyle("-fx-font-size: 12.5px; -fx-font-weight: bold; -fx-text-fill: #6e6172;");
 
             riga.getChildren().addAll(lblStella, track, lblPerc);
             boxBarreDistribuzione.getChildren().add(riga);
@@ -366,12 +366,12 @@ public class RecensioniPubblicheView {
         Button btn = new Button(testo);
         btn.setMinWidth(Region.USE_PREF_SIZE);
         if (attiva) {
-            btn.setStyle("-fx-background-color: linear-gradient(to bottom, #c9b293, #967c5c); -fx-text-fill: #141216; "
+            btn.setStyle("-fx-background-color: linear-gradient(to right, #9366a0, #6d427b); -fx-text-fill: #ffffff; "
                     + "-fx-font-weight: bold; -fx-font-size: 12.5px; -fx-background-radius: 20; -fx-padding: 6 14; -fx-cursor: hand;");
         } else {
-            btn.setStyle("-fx-background-color: rgba(28, 25, 33, 0.90); -fx-text-fill: #ded7cd; "
+            btn.setStyle("-fx-background-color: #fffcf9; -fx-text-fill: #37253d; "
                     + "-fx-font-weight: bold; -fx-font-size: 12.5px; -fx-background-radius: 20; "
-                    + "-fx-border-color: rgba(186, 164, 135, 0.28); -fx-border-radius: 20; -fx-padding: 6 14; -fx-cursor: hand;");
+                    + "-fx-border-color: #e2d3df; -fx-border-radius: 20; -fx-padding: 6 14; -fx-cursor: hand;");
         }
         btn.setOnAction(e -> toggleFiltro(valoreFiltro));
         return btn;
@@ -468,12 +468,12 @@ public class RecensioniPubblicheView {
         VBox card = new VBox(12);
         card.setMaxWidth(Double.MAX_VALUE);
         card.setMaxHeight(Double.MAX_VALUE);
-        String baseStyle = "-fx-background-color: rgba(26, 23, 30, 0.92); -fx-background-radius: 18; "
-                + "-fx-border-color: rgba(186, 164, 135, 0.26); -fx-border-radius: 18; -fx-border-width: 1; "
-                + "-fx-padding: 18 20; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.35), 10, 0, 0, 3);";
-        String hoverStyle = "-fx-background-color: rgba(32, 28, 37, 0.96); -fx-background-radius: 18; "
-                + "-fx-border-color: rgba(186, 164, 135, 0.52); -fx-border-radius: 18; -fx-border-width: 1; "
-                + "-fx-padding: 18 20; -fx-effect: dropshadow(gaussian, rgba(186,164,135,0.18), 14, 0, 0, 4);";
+        String baseStyle = "-fx-background-color: #fffcf9; -fx-background-radius: 18; "
+                + "-fx-border-color: #e9dbdf; -fx-border-radius: 18; -fx-border-width: 1; "
+                + "-fx-padding: 18 20; -fx-effect: dropshadow(gaussian, rgba(86,61,73,0.08), 10, 0, 0, 3);";
+        String hoverStyle = "-fx-background-color: #fdf8fb; -fx-background-radius: 18; "
+                + "-fx-border-color: #9366a0; -fx-border-radius: 18; -fx-border-width: 1; "
+                + "-fx-padding: 18 20; -fx-effect: dropshadow(gaussian, rgba(118,76,134,0.16), 14, 0, 0, 4);";
         card.setStyle(baseStyle);
         card.setOnMouseEntered(e -> card.setStyle(hoverStyle));
         card.setOnMouseExited(e -> card.setStyle(baseStyle));
@@ -502,16 +502,16 @@ public class RecensioniPubblicheView {
         rigaNome.setAlignment(Pos.CENTER_LEFT);
 
         Label lblNome = new Label(nome);
-        lblNome.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #f5ebe0;");
+        lblNome.setStyle("-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #37253d;");
 
         Label badgeVerificato = new Label("✓ Cliente verificato");
-        badgeVerificato.setStyle("-fx-background-color: rgba(46, 125, 50, 0.20); -fx-text-fill: #81c784; "
+        badgeVerificato.setStyle("-fx-background-color: #e6f4ea; -fx-text-fill: #1e6b3a; "
                 + "-fx-font-size: 10.5px; -fx-font-weight: bold; -fx-padding: 2 8; -fx-background-radius: 10;");
 
         rigaNome.getChildren().addAll(lblNome, badgeVerificato);
 
         Label lblData = new Label(r.getDataOra() != null ? r.getDataOra() : "");
-        lblData.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #8c837b;");
+        lblData.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #756978;");
 
         infoAutore.getChildren().addAll(rigaNome, lblData);
         header.getChildren().addAll(avatar, infoAutore);
@@ -521,7 +521,7 @@ public class RecensioniPubblicheView {
         rigaStelle.setAlignment(Pos.CENTER_LEFT);
 
         Label lblStelle = new Label(generaStelle(r.getVotoStelle()));
-        lblStelle.setStyle("-fx-font-size: 15px; -fx-text-fill: #e2b659; -fx-letter-spacing: 1.5px;");
+        lblStelle.setStyle("-fx-font-size: 15px; -fx-text-fill: #d49a2a; -fx-letter-spacing: 1.5px;");
 
         Region spStelle = new Region();
         HBox.setHgrow(spStelle, Priority.ALWAYS);
@@ -529,19 +529,19 @@ public class RecensioniPubblicheView {
         rigaStelle.getChildren().addAll(lblStelle, spStelle);
         if (r.getCodiceRecensione() != null && !r.getCodiceRecensione().isBlank()) {
             Label lblCod = new Label(r.getCodiceRecensione());
-            lblCod.setStyle("-fx-font-size: 10.5px; -fx-text-fill: #a89f92; -fx-background-color: rgba(255,255,255,0.04); "
-                    + "-fx-padding: 2 8; -fx-background-radius: 8; -fx-border-color: rgba(186,164,135,0.16); -fx-border-radius: 8;");
+            lblCod.setStyle("-fx-font-size: 10.5px; -fx-text-fill: #764c86; -fx-background-color: #f3eae5; "
+                    + "-fx-padding: 2 8; -fx-background-radius: 8; -fx-border-color: #e2d3df; -fx-border-radius: 8;");
             rigaStelle.getChildren().add(lblCod);
         }
 
         // Titolo e commento
         Label lblTitolo = new Label(r.getTitolo() != null ? r.getTitolo() : "");
         lblTitolo.setWrapText(true);
-        lblTitolo.setStyle("-fx-font-family: 'Georgia'; -fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: #f5ebe0;");
+        lblTitolo.setStyle("-fx-font-family: 'Georgia'; -fx-font-weight: bold; -fx-font-size: 15px; -fx-text-fill: #37253d;");
 
         Label lblCommento = new Label(r.getCommento() != null ? r.getCommento() : "");
         lblCommento.setWrapText(true);
-        lblCommento.setStyle("-fx-font-size: 13px; -fx-text-fill: #ded7cd; -fx-line-spacing: 2.5;");
+        lblCommento.setStyle("-fx-font-size: 13px; -fx-text-fill: #5e525e; -fx-line-spacing: 2.5;");
 
         VBox corpo = new VBox(8, header, rigaStelle, lblTitolo, lblCommento);
         VBox.setVgrow(corpo, Priority.ALWAYS);
@@ -555,7 +555,7 @@ public class RecensioniPubblicheView {
                 iv.setSmooth(true);
                 StackPane thumb = new StackPane(iv);
                 thumb.setMaxWidth(Region.USE_PREF_SIZE);
-                thumb.setStyle("-fx-background-color: #141216; -fx-border-color: rgba(186,164,135,0.32); "
+                thumb.setStyle("-fx-background-color: #fffaf7; -fx-border-color: #e2d3df; "
                         + "-fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 3; -fx-cursor: hand;");
                 thumb.setOnMouseClicked(e -> RecensioniView.apriLightboxFoto(
                         container.getScene() != null ? container.getScene().getWindow() : null,
@@ -566,22 +566,22 @@ public class RecensioniPubblicheView {
 
         if (r.haRispostaMaestro()) {
             VBox boxRisposta = new VBox(4);
-            boxRisposta.setStyle("-fx-background-color: rgba(40, 34, 46, 0.85); -fx-border-color: #baa487; "
-                    + "-fx-border-width: 1 1 1 3; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 10 12;");
+            boxRisposta.setStyle("-fx-background-color: #f9f1f7; -fx-border-color: #9366a0; "
+                    + "-fx-border-width: 1 1 1 3; -fx-border-radius: 10; -fx-background-radius: 10; -fx-padding: 10 12;");
 
             HBox rigaMaestro = new HBox(6);
             rigaMaestro.setAlignment(Pos.CENTER_LEFT);
             Label lblBadgeMaestro = new Label("👩‍🍳 Risposta Maestra Gelataia");
-            lblBadgeMaestro.setStyle("-fx-font-family: 'Georgia'; -fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #baa487;");
+            lblBadgeMaestro.setStyle("-fx-font-family: 'Georgia'; -fx-font-weight: bold; -fx-font-size: 12px; -fx-text-fill: #5e316f;");
             Region spM = new Region();
             HBox.setHgrow(spM, Priority.ALWAYS);
             Label lblDataRisp = new Label(r.getDataRisposta() != null ? r.getDataRisposta() : "");
-            lblDataRisp.setStyle("-fx-font-size: 11px; -fx-text-fill: #8c837b; -fx-font-style: italic;");
+            lblDataRisp.setStyle("-fx-font-size: 11px; -fx-text-fill: #756978; -fx-font-style: italic;");
             rigaMaestro.getChildren().addAll(lblBadgeMaestro, spM, lblDataRisp);
 
             Label lblTestoRisp = new Label(r.getRispostaMaestro());
             lblTestoRisp.setWrapText(true);
-            lblTestoRisp.setStyle("-fx-font-size: 12.5px; -fx-text-fill: #f5ebe0;");
+            lblTestoRisp.setStyle("-fx-font-size: 12.5px; -fx-text-fill: #37253d;");
 
             boxRisposta.getChildren().addAll(rigaMaestro, lblTestoRisp);
             corpo.getChildren().add(boxRisposta);
@@ -590,18 +590,18 @@ public class RecensioniPubblicheView {
         // Footer card: pulsante Utile (richiede login fuori accesso)
         HBox footerCard = new HBox(10);
         footerCard.setAlignment(Pos.CENTER_LEFT);
-        footerCard.setStyle("-fx-border-color: rgba(186,164,135,0.14) transparent transparent transparent; "
+        footerCard.setStyle("-fx-border-color: #e9dbdf transparent transparent transparent; "
                 + "-fx-border-width: 1; -fx-padding: 10 0 0 0;");
 
         Label lblDomanda = new Label("Questa recensione ti è stata utile?");
-        lblDomanda.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #8c837b;");
+        lblDomanda.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #756978;");
         Region spFoot = new Region();
         HBox.setHgrow(spFoot, Priority.ALWAYS);
 
         Button btnUtile = new Button("👍  Utile (" + r.getMiPiace() + ")");
-        btnUtile.setStyle("-fx-background-color: rgba(255, 255, 255, 0.05); -fx-text-fill: #ded7cd; "
-                + "-fx-font-size: 12px; -fx-font-weight: bold; -fx-background-radius: 10; "
-                + "-fx-border-color: rgba(186, 164, 135, 0.25); -fx-border-radius: 10; -fx-padding: 5 12; -fx-cursor: hand;");
+        btnUtile.setStyle("-fx-background-color: #f3eae5; -fx-text-fill: #37253d; "
+                + "-fx-font-size: 12px; -fx-font-weight: bold; -fx-background-radius: 14; "
+                + "-fx-border-color: #ddcddc; -fx-border-radius: 14; -fx-padding: 5 12; -fx-cursor: hand;");
         btnUtile.setOnAction(e -> mostraRichiestaLogin());
 
         footerCard.getChildren().addAll(lblDomanda, spFoot, btnUtile);

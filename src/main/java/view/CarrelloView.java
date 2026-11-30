@@ -17,7 +17,9 @@ import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.SVGPath;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
@@ -30,27 +32,72 @@ public final class CarrelloView {
     private CarrelloView() {
     }
 
+    private static final String SVG_SHOPPING_BAG =
+            "M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z M3 6h18 M16 10a4 4 0 0 1-8 0";
+    private static final String SVG_CHEVRON_RIGHT = "M9 6l6 6-6 6";
+
     public static void aggiornaBottoneCarrello(Button btnCarrello, CarrelloBean carrello) {
         if (btnCarrello == null || carrello == null) return;
         int n = GestoreCarrello.getNumeroArticoli(carrello);
         double tot = GestoreCarrello.calcolaTotale(carrello);
+
         btnCarrello.setMinWidth(Region.USE_PREF_SIZE);
-        String labelProdotti = n == 1 ? "1 prodotto" : (n + " prodotti");
-        btnCarrello.setText(String.format(Locale.US, "🛒 Vedi Carrello (%s • EUR %.2f)", labelProdotti, tot));
-        boolean provenza = RecensioniView.isTemaSalottoChiaro(btnCarrello);
-        if (provenza) {
-            if (n > 0) {
-                btnCarrello.setStyle("-fx-background-color: linear-gradient(to right, #9366a0, #5e316f); -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 22; -fx-padding: 7 16; -fx-cursor: hand; -fx-effect: dropshadow(gaussian, rgba(118,76,134,0.42), 10, 0, 0, 3);");
-            } else {
-                btnCarrello.setStyle("-fx-background-color: linear-gradient(to right, #8b6099, #6d427b); -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 22; -fx-padding: 7 16; -fx-cursor: hand; -fx-effect: dropshadow(gaussian, rgba(118,76,134,0.22), 8, 0, 0, 2);");
-            }
-            return;
-        }
+        btnCarrello.setText(null);
+        btnCarrello.setStyle("");
+
         if (n > 0) {
-            btnCarrello.setStyle("-fx-background-color: #2a9d8f; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 18; -fx-padding: 7 16; -fx-cursor: hand; -fx-effect: dropshadow(gaussian, rgba(42,157,143,0.45), 10, 0, 0, 2);");
+            if (!btnCarrello.getStyleClass().contains("has-items")) {
+                btnCarrello.getStyleClass().add("has-items");
+            }
         } else {
-            btnCarrello.setStyle("-fx-background-color: #588157; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 14px; -fx-background-radius: 18; -fx-padding: 7 16; -fx-cursor: hand;");
+            btnCarrello.getStyleClass().remove("has-items");
         }
+
+        // Icona shopping bag monocromatica + badge circolare numero articoli
+        SVGPath bagIcon = new SVGPath();
+        bagIcon.setContent(SVG_SHOPPING_BAG);
+        bagIcon.setScaleX(0.84);
+        bagIcon.setScaleY(0.84);
+        bagIcon.setStyle("-fx-fill: transparent; -fx-stroke: #6d427b; -fx-stroke-width: 1.8; "
+                + "-fx-stroke-line-cap: round; -fx-stroke-line-join: round;");
+
+        Label badge = new Label(String.valueOf(n));
+        badge.getStyleClass().add("cliente-cart-badge");
+        if (n > 0) {
+            badge.getStyleClass().add("has-items");
+        }
+        badge.setTranslateX(9);
+        badge.setTranslateY(-9);
+
+        StackPane iconWrapper = new StackPane(bagIcon, badge);
+        iconWrapper.setAlignment(Pos.CENTER);
+        iconWrapper.setMinSize(30, 30);
+        iconWrapper.setPrefSize(30, 30);
+        iconWrapper.setPadding(new javafx.geometry.Insets(4, 4, 0, 0));
+
+        // Etichetta "Carrello" + totale in formato italiano "0,00 €"
+        Label lblTitolo = new Label("Carrello");
+        lblTitolo.getStyleClass().add("cliente-cart-label");
+        lblTitolo.setMinWidth(Region.USE_PREF_SIZE);
+
+        Label lblTotale = new Label(String.format(Locale.ITALY, "%.2f €", tot));
+        lblTotale.getStyleClass().add("cliente-cart-total");
+        lblTotale.setMinWidth(Region.USE_PREF_SIZE);
+
+        VBox testoBox = new VBox(0, lblTitolo, lblTotale);
+        testoBox.setAlignment(Pos.CENTER_LEFT);
+
+        // Chevron discreto di apertura
+        SVGPath chevron = new SVGPath();
+        chevron.setContent(SVG_CHEVRON_RIGHT);
+        chevron.setScaleX(0.68);
+        chevron.setScaleY(0.68);
+        chevron.setStyle("-fx-fill: transparent; -fx-stroke: #8b5ca0; -fx-stroke-width: 2.0; "
+                + "-fx-stroke-line-cap: round; -fx-stroke-line-join: round;");
+
+        HBox contenuto = new HBox(10, iconWrapper, testoBox, chevron);
+        contenuto.setAlignment(Pos.CENTER_LEFT);
+        btnCarrello.setGraphic(contenuto);
     }
 
     public static void renderListaArticoliCarrello(VBox boxVaschetteOrdine,

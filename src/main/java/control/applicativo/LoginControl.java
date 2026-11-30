@@ -78,6 +78,15 @@ public class LoginControl {
      * I profili dipendente possono essere creati solo dal Maestro con {@link #creaProfiloDipendente}.
      */
     public LoginBean registraUtente(LoginBean registrazioneBean) throws FrostlyException {
+        if (registrazioneBean == null || !LoginBean.isEmailValida(registrazioneBean.getEmail())) {
+            throw new DatiNonValidiException(
+                    "Email non valida: inserire un indirizzo reale (es. nome@dominio.it).");
+        }
+        LoginBean.validaPasswordRegistrazione(registrazioneBean.getPassword());
+        if (registrazioneBean.getConfermaPassword() != null
+                && !registrazioneBean.getPassword().equals(registrazioneBean.getConfermaPassword())) {
+            throw new DatiNonValidiException("Le due password non coincidono: reinserisci la stessa password.");
+        }
         utenteDAO.registraNuovoUtente(
                 registrazioneBean.getNome(),
                 registrazioneBean.getCognome(),

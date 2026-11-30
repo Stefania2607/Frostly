@@ -23,8 +23,7 @@ import view.AvvisiStaffView;
 import view.VetrinaMenuView;
 
 /**
- * Controller FXML Coordinator per le schermate Staff ('maestro.fxml', 'dipendente.fxml',
- * 'maestro_gui2.fxml', 'dipendente_gui2.fxml').
+ * Controller FXML Coordinator per le schermate Staff ('maestro.fxml', 'dipendente.fxml').
  * Rispetta rigorosamente il principio di singola responsabilità (SRP):
  * coordina il caricamento FXML e delega ciascun sotto-dominio a un controller dedicato.
  */

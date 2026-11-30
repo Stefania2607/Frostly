@@ -11,7 +11,7 @@ public class SessionManager {
     private String emailUtenteLoggato;
     private String ruoloUtenteLoggato;
     private String nomeUtenteLoggato;
-    private boolean gui2Attiva;
+    private boolean gui2Attiva = true;
 
     private SessionManager() {
         this.modalita = caricaModalitaDaConfigurazione();
@@ -58,7 +58,7 @@ public class SessionManager {
         this.emailUtenteLoggato = null;
         this.ruoloUtenteLoggato = null;
         this.nomeUtenteLoggato = null;
-        this.gui2Attiva = false;
+        this.gui2Attiva = true;
     }
 
     public boolean isGui2Attiva() {
@@ -66,7 +66,7 @@ public class SessionManager {
     }
 
     public void setGui2Attiva(boolean gui2Attiva) {
-        this.gui2Attiva = gui2Attiva;
+        this.gui2Attiva = true;
     }
 
     public String getEmailUtenteLoggato() {

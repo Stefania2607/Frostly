@@ -166,19 +166,7 @@ public final class RecensioniView {
     }
 
     public static boolean isTemaSalottoChiaro(javafx.scene.Node node) {
-        if (util.SessionManager.getInstance().isGui2Attiva()) {
-            return true;
-        }
-        javafx.scene.Parent curr = (node instanceof javafx.scene.Parent p) ? p : (node != null ? node.getParent() : null);
-        while (curr != null) {
-            for (String sheet : curr.getStylesheets()) {
-                if (sheet != null && sheet.contains("style_gui2.css")) {
-                    return true;
-                }
-            }
-            curr = curr.getParent();
-        }
-        return false;
+        return true;
     }
 
     public static VBox buildCardRecensione(RecensioneBean r,

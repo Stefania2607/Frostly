@@ -453,18 +453,26 @@ public class CatalogoProvenzaGui2View {
         HBox.setHgrow(lblAll, Priority.ALWAYS);
         metaPrezzoAll.getChildren().addAll(lblPrezzo, sep, lblAll);
 
-        Button btnAzione = new Button(isGelato ? (sceltoInVaschetta ? "✓ Scelto in Vaschetta" : "+ Aggiungi alla Vaschetta") : "+ Aggiungi al Carrello");
+        boolean soloConsultazione = onAggiungiAllaVaschetta == null && onAggiungiAlCarrello == null;
+        String testoBtn = soloConsultazione
+                ? "🔍 Scopri dettagli"
+                : (isGelato ? (sceltoInVaschetta ? "✓ Scelto in Vaschetta" : "+ Aggiungi alla Vaschetta") : "+ Aggiungi al Carrello");
+        Button btnAzione = new Button(testoBtn);
         btnAzione.setMaxWidth(Double.MAX_VALUE);
-        btnAzione.setDisable(!g.isDisponibileOggi());
-        btnAzione.setStyle(sceltoInVaschetta
-                ? "-fx-background-color: #387548; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 11px; -fx-background-radius: 16; -fx-padding: 5 10; -fx-cursor: hand;"
-                : "-fx-background-color: linear-gradient(to right, #9366a0, #6d427b); -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 11px; -fx-background-radius: 16; -fx-padding: 5 10; -fx-cursor: hand;");
+        btnAzione.setDisable(!soloConsultazione && !g.isDisponibileOggi());
+        btnAzione.setStyle(soloConsultazione
+                ? "-fx-background-color: #f3eae5; -fx-text-fill: #5e316f; -fx-border-color: #d6bfd9; -fx-border-radius: 16; -fx-font-weight: bold; -fx-font-size: 11px; -fx-background-radius: 16; -fx-padding: 5 10; -fx-cursor: hand;"
+                : (sceltoInVaschetta
+                        ? "-fx-background-color: #387548; -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 11px; -fx-background-radius: 16; -fx-padding: 5 10; -fx-cursor: hand;"
+                        : "-fx-background-color: linear-gradient(to right, #9366a0, #6d427b); -fx-text-fill: #ffffff; -fx-font-weight: bold; -fx-font-size: 11px; -fx-background-radius: 16; -fx-padding: 5 10; -fx-cursor: hand;"));
         btnAzione.setOnAction(e -> {
             e.consume();
-            if (isGelato) {
-                if (onAggiungiAllaVaschetta != null) onAggiungiAllaVaschetta.accept(g);
+            if (soloConsultazione) {
+                apriPopupDettaglio(g);
+            } else if (isGelato) {
+                onAggiungiAllaVaschetta.accept(g);
             } else {
-                if (onAggiungiAlCarrello != null) onAggiungiAlCarrello.accept(g);
+                onAggiungiAlCarrello.accept(g);
             }
         });
 
@@ -533,20 +541,24 @@ public class CatalogoProvenzaGui2View {
                 + "-fx-background-radius: 18; -fx-padding: 8 16; -fx-cursor: hand;");
         btnChiudi.setOnAction(e -> popup.close());
 
-        Button btnAdd = new Button(isGelato ? "+ Aggiungi alla Vaschetta" : "+ Aggiungi al Carrello");
-        btnAdd.setDisable(!g.isDisponibileOggi());
-        btnAdd.setStyle("-fx-background-color: linear-gradient(to right, #9366a0, #6d427b); -fx-text-fill: #ffffff; "
-                + "-fx-font-weight: bold; -fx-background-radius: 18; -fx-padding: 8 18; -fx-cursor: hand;");
-        btnAdd.setOnAction(e -> {
-            popup.close();
-            if (isGelato) {
-                if (onAggiungiAllaVaschetta != null) onAggiungiAllaVaschetta.accept(g);
-            } else {
-                if (onAggiungiAlCarrello != null) onAggiungiAlCarrello.accept(g);
-            }
-        });
-
-        footer.getChildren().addAll(lblPrezzo, sp, btnChiudi, btnAdd);
+        boolean soloConsultazione = onAggiungiAllaVaschetta == null && onAggiungiAlCarrello == null;
+        if (soloConsultazione) {
+            footer.getChildren().addAll(lblPrezzo, sp, btnChiudi);
+        } else {
+            Button btnAdd = new Button(isGelato ? "+ Aggiungi alla Vaschetta" : "+ Aggiungi al Carrello");
+            btnAdd.setDisable(!g.isDisponibileOggi());
+            btnAdd.setStyle("-fx-background-color: linear-gradient(to right, #9366a0, #6d427b); -fx-text-fill: #ffffff; "
+                    + "-fx-font-weight: bold; -fx-background-radius: 18; -fx-padding: 8 18; -fx-cursor: hand;");
+            btnAdd.setOnAction(e -> {
+                popup.close();
+                if (isGelato) {
+                    onAggiungiAllaVaschetta.accept(g);
+                } else {
+                    onAggiungiAlCarrello.accept(g);
+                }
+            });
+            footer.getChildren().addAll(lblPrezzo, sp, btnChiudi, btnAdd);
+        }
         root.getChildren().addAll(lblCat, lblNome, lblDesc, lblAll, footer);
 
         popup.setScene(new Scene(root));
