@@ -6,7 +6,6 @@ import control.applicativo.GestioneTurniEmergenzeControl;
 import control.applicativo.LoginControl;
 import frostly.exception.DatiNonValidiException;
 import frostly.exception.FrostlyException;
-import java.security.SecureRandom;
 import java.util.List;
 import java.util.function.BiConsumer;
 import javafx.collections.FXCollections;
@@ -29,9 +28,6 @@ import view.GestioneDipendentiView;
  * disponibilita', modifica profilo ed eliminazione/disattivazione in sicurezza.
  */
 public class GestioneDipendentiControlGrafico {
-
-    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
-    private static final String ALFABETO = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
     private final ListView<String> listaDipendentiStaff;
     private final TextField campoNomeNuovoDip;
@@ -207,11 +203,7 @@ public class GestioneDipendentiControlGrafico {
     public void generaPasswordSicura() {
         TextField target = formModerno != null ? formModerno.campoPassword : campoPasswordNuovoDip;
         if (target == null) return;
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < 8; i++) {
-            sb.append(ALFABETO.charAt(SECURE_RANDOM.nextInt(ALFABETO.length())));
-        }
-        target.setText(sb.toString());
+        target.setText(new LoginControl().generaPasswordSicura());
     }
 
     public void creaDipendente() {

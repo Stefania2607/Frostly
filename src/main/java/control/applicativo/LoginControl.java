@@ -89,6 +89,18 @@ public class LoginControl {
         return registrazioneBean;
     }
 
+    private static final java.security.SecureRandom SECURE_RANDOM = new java.security.SecureRandom();
+    private static final String ALFABETO_PASSWORD = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+    /** Genera una password casuale sicura di 8 caratteri per un nuovo profilo dipendente. */
+    public String generaPasswordSicura() {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 8; i++) {
+            sb.append(ALFABETO_PASSWORD.charAt(SECURE_RANDOM.nextInt(ALFABETO_PASSWORD.length())));
+        }
+        return sb.toString();
+    }
+
     /** Creazione di un profilo dipendente ricevendo la configurazione incapsulata in Bean (BCE). */
     public LoginBean creaProfiloDipendente(LoginBean dipendenteBean,
                                            bean.ConfigurazioneNuovoDipendenteBean cfgBean) throws FrostlyException {
