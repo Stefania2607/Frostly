@@ -80,6 +80,17 @@ public class GustoBean {
         this.prezzoAlKg = prezzoAlKg;
     }
 
+    public void setPrezzoDaTesto(String prezzoTesto) throws frostly.exception.DatiNonValidiException {
+        if (prezzoTesto == null || prezzoTesto.trim().isEmpty()) {
+            throw new frostly.exception.DatiNonValidiException("Inserisci un prezzo valido (es. 2.50 o 24.0).");
+        }
+        try {
+            this.prezzoAlKg = Double.parseDouble(prezzoTesto.trim().replace(",", "."));
+        } catch (NumberFormatException e) {
+            throw new frostly.exception.DatiNonValidiException("Inserisci un prezzo valido (es. 2.50 o 24.0).");
+        }
+    }
+
     public void setDisponibileOggi(boolean disponibileOggi) {
         this.disponibileOggi = disponibileOggi;
     }

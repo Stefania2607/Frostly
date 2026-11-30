@@ -70,8 +70,36 @@ public class IngredienteBean {
         this.quantitaDisponibile = quantitaDisponibile;
     }
 
+    public void setQuantitaDaTesto(String testo, boolean opzionale, String messaggioVuoto)
+            throws frostly.exception.DatiNonValidiException {
+        if (testo == null || testo.trim().isEmpty()) {
+            if (opzionale) {
+                this.quantitaDisponibile = 0.0;
+                return;
+            }
+            throw new frostly.exception.DatiNonValidiException(messaggioVuoto);
+        }
+        try {
+            this.quantitaDisponibile = Double.parseDouble(testo.trim().replace(",", "."));
+        } catch (NumberFormatException e) {
+            throw new frostly.exception.DatiNonValidiException("Inserisci un valore numerico valido (es. 10.0).");
+        }
+    }
+
     public void setSogliaMinima(double sogliaMinima) {
         this.sogliaMinima = sogliaMinima;
+    }
+
+    public void setSogliaMinimaDaTesto(String testo) throws frostly.exception.DatiNonValidiException {
+        if (testo == null || testo.trim().isEmpty()) {
+            this.sogliaMinima = 0.0;
+            return;
+        }
+        try {
+            this.sogliaMinima = Double.parseDouble(testo.trim().replace(",", "."));
+        } catch (NumberFormatException e) {
+            throw new frostly.exception.DatiNonValidiException("Inserisci una soglia minima valida (es. 5 o 1.0).");
+        }
     }
 
     public void setUnitaMisura(String unitaMisura) {

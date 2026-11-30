@@ -4,7 +4,6 @@ import bean.LoginBean;
 import bean.TurnoBean;
 import control.applicativo.GestioneTurniEmergenzeControl;
 import control.applicativo.LoginControl;
-import frostly.exception.DatiNonValidiException;
 import frostly.exception.FrostlyException;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -228,35 +227,21 @@ public class GestioneDipendentiControlGrafico {
                     && cbMod.getValue().toLowerCase().contains("intervallo");
             cfgBean.setIntervallo(intervallo);
             if (intervallo) {
-                cfgBean.setOreMin(DisponibilitaStaffView.parseOreDouble(
-                        tfMin != null ? tfMin.getText() : "", "Minimo ore settimanali"));
-                cfgBean.setOreMax(DisponibilitaStaffView.parseOreDouble(
-                        tfMax != null ? tfMax.getText() : "", "Massimo ore settimanali"));
+                cfgBean.setOreMinDaTesto(tfMin != null ? tfMin.getText() : "");
+                cfgBean.setOreMaxDaTesto(tfMax != null ? tfMax.getText() : "");
             } else {
-                cfgBean.setOreFisse(DisponibilitaStaffView.parseOreDouble(
-                        tfMin != null ? tfMin.getText() : "", "Ore settimanali fisse"));
+                cfgBean.setOreFisseDaTesto(tfMin != null ? tfMin.getText() : "");
             }
 
-            Integer maxTurni = null;
             if (formModerno != null && formModerno.toggleMaxTurni.isAttivo()) {
                 String rawSpin = formModerno.spinnerMaxTurni.getEditor() != null
                         ? formModerno.spinnerMaxTurni.getEditor().getText() : null;
-                try {
-                    int val = (rawSpin != null && !rawSpin.trim().isEmpty())
-                            ? Integer.parseInt(rawSpin.trim())
-                            : formModerno.spinnerMaxTurni.getValue();
-                    if (val <= 0) {
-                        throw new DatiNonValidiException("Il limite massimo di turni settimanali deve essere un numero intero positivo.");
-                    }
-                    maxTurni = val;
-                } catch (NumberFormatException ex) {
-                    throw new DatiNonValidiException("Il limite massimo di turni settimanali deve essere un numero intero positivo.");
-                }
+                cfgBean.setMaxTurniDaTesto(rawSpin, formModerno.spinnerMaxTurni.getValue());
             }
-            cfgBean.setMaxTurniSettimanali(maxTurni);
             cfgBean.setDisponibilitaSerializzata(disponibilitaNuovoDipendenteSerializzata);
 
             LoginBean creato = new LoginControl().creaProfiloDipendente(nuovo, cfgBean);
+            Integer maxTurni = cfgBean.getMaxTurniSettimanali();
             String infoMax = maxTurni != null ? (" • Max turni: " + maxTurni) : "";
             onEsito.accept("✅ Profilo dipendente creato per " + creato.getNomeCompleto()
                     + " (" + cfgBean.getEtichettaObiettivo() + infoMax + "). Credenziali: "

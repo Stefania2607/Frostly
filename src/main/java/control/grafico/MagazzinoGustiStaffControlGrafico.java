@@ -226,20 +226,15 @@ public class MagazzinoGustiStaffControlGrafico {
                 notificaEsito.accept("⚠️ Seleziona prima una materia prima dalla lista.", true);
                 return;
             }
-            String qtaTesto = campoKgRifornimento != null ? campoKgRifornimento.getText() : null;
-            if (qtaTesto == null || qtaTesto.trim().isEmpty()) {
-                notificaEsito.accept("⚠️ Inserisci la quantita' arrivata (in Kg o Litri).", true);
-                return;
-            }
-            double qta;
-            try {
-                qta = Double.parseDouble(qtaTesto.trim().replace(",", "."));
-            } catch (NumberFormatException e) {
-                notificaEsito.accept("⚠️ Inserisci un valore numerico valido (es. 10.0).", true);
-                return;
-            }
-            new MagazzinoControl().rifornisciIngredienteMagazzino(nome.trim(), qta);
-            notificaEsito.accept("✅ Carico registrato: aggiunti " + qta + " a '" + nome.trim() + "' in magazzino!", false);
+            IngredienteBean bean = new IngredienteBean();
+            bean.setNome(nome.trim());
+            bean.setQuantitaDaTesto(
+                    campoKgRifornimento != null ? campoKgRifornimento.getText() : null,
+                    false,
+                    "Inserisci la quantita' arrivata (in Kg o Litri).");
+            new MagazzinoControl().rifornisciIngredienteMagazzino(bean.getNome(), bean.getQuantitaDisponibile());
+            notificaEsito.accept("✅ Carico registrato: aggiunti " + bean.getQuantitaDisponibile()
+                    + " a '" + bean.getNome() + "' in magazzino!", false);
             if (campoKgRifornimento != null) {
                 campoKgRifornimento.clear();
             }
@@ -256,20 +251,15 @@ public class MagazzinoGustiStaffControlGrafico {
                 notificaEsito.accept("⚠️ Seleziona prima una voce dalla lista del magazzino.", true);
                 return;
             }
-            String qtaTesto = campoKgRifornimento != null ? campoKgRifornimento.getText() : null;
-            if (qtaTesto == null || qtaTesto.trim().isEmpty()) {
-                notificaEsito.accept("⚠️ Inserisci la quantita' da scaricare.", true);
-                return;
-            }
-            double qta;
-            try {
-                qta = Double.parseDouble(qtaTesto.trim().replace(",", "."));
-            } catch (NumberFormatException e) {
-                notificaEsito.accept("⚠️ Inserisci un valore numerico valido (es. 10.0).", true);
-                return;
-            }
-            new MagazzinoControl().scaricaIngredienteMagazzino(nome.trim(), qta);
-            notificaEsito.accept("📤 Scarico registrato: scaricati " + qta + " di '" + nome.trim() + "' dal magazzino!", false);
+            IngredienteBean bean = new IngredienteBean();
+            bean.setNome(nome.trim());
+            bean.setQuantitaDaTesto(
+                    campoKgRifornimento != null ? campoKgRifornimento.getText() : null,
+                    false,
+                    "Inserisci la quantita' da scaricare.");
+            new MagazzinoControl().scaricaIngredienteMagazzino(bean.getNome(), bean.getQuantitaDisponibile());
+            notificaEsito.accept("📤 Scarico registrato: scaricati " + bean.getQuantitaDisponibile()
+                    + " di '" + bean.getNome() + "' dal magazzino!", false);
             if (campoKgRifornimento != null) {
                 campoKgRifornimento.clear();
             }
@@ -304,37 +294,10 @@ public class MagazzinoGustiStaffControlGrafico {
             String sogliaStr = campoNuovaSogliaIngrediente != null ? campoNuovaSogliaIngrediente.getText() : null;
             String unita = comboNuovaUnitaIngrediente != null ? comboNuovaUnitaIngrediente.getValue() : null;
 
-            double qta = 0.0;
-            if (qtaStr != null && !qtaStr.trim().isEmpty()) {
-                try {
-                    qta = Double.parseDouble(qtaStr.trim().replace(",", "."));
-                } catch (NumberFormatException e) {
-                    Window win = ricavaFinestraAttiva();
-                    if (win != null) {
-                        StaffMenuEditorView.mostraPopupAvviso(win, "Quantità Non Valida", "Inserisci una quantità numerica valida (es. 10 o 2.5).");
-                    }
-                    notificaEsito.accept("⚠️ Inserisci una quantita' iniziale valida.", true);
-                    return;
-                }
-            }
-            double soglia = 0.0;
-            if (sogliaStr != null && !sogliaStr.trim().isEmpty()) {
-                try {
-                    soglia = Double.parseDouble(sogliaStr.trim().replace(",", "."));
-                } catch (NumberFormatException e) {
-                    Window win = ricavaFinestraAttiva();
-                    if (win != null) {
-                        StaffMenuEditorView.mostraPopupAvviso(win, "Soglia Non Valida", "Inserisci una soglia minima valida (es. 5 o 1.0).");
-                    }
-                    notificaEsito.accept("⚠️ Inserisci una soglia minima valida.", true);
-                    return;
-                }
-            }
-
             IngredienteBean bean = new IngredienteBean();
             bean.setNome(nome.trim());
-            bean.setQuantitaDisponibile(qta);
-            bean.setSogliaMinima(soglia);
+            bean.setQuantitaDaTesto(qtaStr, true, "");
+            bean.setSogliaMinimaDaTesto(sogliaStr);
             bean.setUnitaMisura(unita);
 
             new MagazzinoControl().aggiungiNuovoIngrediente(bean);

@@ -74,4 +74,47 @@ public class ConfigurazioneNuovoDipendenteBean {
     public void setEtichettaObiettivo(String etichettaObiettivo) {
         this.etichettaObiettivo = etichettaObiettivo;
     }
+
+    public void setOreMinDaTesto(String testo) throws frostly.exception.DatiNonValidiException {
+        this.oreMin = parseOreTesto(testo, "Minimo ore settimanali");
+    }
+
+    public void setOreMaxDaTesto(String testo) throws frostly.exception.DatiNonValidiException {
+        this.oreMax = parseOreTesto(testo, "Massimo ore settimanali");
+    }
+
+    public void setOreFisseDaTesto(String testo) throws frostly.exception.DatiNonValidiException {
+        this.oreFisse = parseOreTesto(testo, "Ore settimanali fisse");
+    }
+
+    public void setMaxTurniDaTesto(String testo, Integer fallback) throws frostly.exception.DatiNonValidiException {
+        try {
+            int val = (testo != null && !testo.trim().isEmpty())
+                    ? Integer.parseInt(testo.trim())
+                    : (fallback != null ? fallback : 0);
+            if (val <= 0) {
+                throw new frostly.exception.DatiNonValidiException(
+                        "Il limite massimo di turni settimanali deve essere un numero intero positivo.");
+            }
+            this.maxTurniSettimanali = val;
+        } catch (NumberFormatException e) {
+            throw new frostly.exception.DatiNonValidiException(
+                    "Il limite massimo di turni settimanali deve essere un numero intero positivo.");
+        }
+    }
+
+    private double parseOreTesto(String testo, String nomeCampo) throws frostly.exception.DatiNonValidiException {
+        if (testo == null || testo.trim().isEmpty()) {
+            throw new frostly.exception.DatiNonValidiException("Inserisci un valore valido per: " + nomeCampo + ".");
+        }
+        try {
+            double val = Double.parseDouble(testo.trim().replace(",", "."));
+            if (Double.isNaN(val) || val <= 0.0) {
+                throw new frostly.exception.DatiNonValidiException(nomeCampo + " deve essere maggiore di zero.");
+            }
+            return val;
+        } catch (NumberFormatException e) {
+            throw new frostly.exception.DatiNonValidiException("Valore numerico non valido per: " + nomeCampo + ".");
+        }
+    }
 }

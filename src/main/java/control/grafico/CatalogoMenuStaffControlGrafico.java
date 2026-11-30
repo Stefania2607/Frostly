@@ -2,7 +2,6 @@ package control.grafico;
 
 import bean.GustoBean;
 import control.applicativo.GestioneMenuControl;
-import frostly.exception.DatiNonValidiException;
 import frostly.exception.FrostlyException;
 import java.io.File;
 import java.io.IOException;
@@ -344,19 +343,11 @@ public class CatalogoMenuStaffControlGrafico {
     }
 
     private void salvaOAggiornaGustoConDisponibilita(boolean disponibile) throws FrostlyException {
-        String prezzoTesto = campoPrezzoGustoMenu != null ? campoPrezzoGustoMenu.getText() : null;
-        double prezzo;
-        try {
-            prezzo = Double.parseDouble(prezzoTesto.trim().replace(",", "."));
-        } catch (NumberFormatException | NullPointerException e) {
-            throw new DatiNonValidiException("Inserisci un prezzo valido (es. 2.50 o 24.0).");
-        }
-
         GustoBean bean = new GustoBean();
         bean.setNome(campoNomeGustoMenu != null ? campoNomeGustoMenu.getText() : null);
         bean.setDescrizione(campoDescGustoMenu != null ? campoDescGustoMenu.getText() : null);
         bean.setAllergeni(campoAllergeniGustoMenu != null ? campoAllergeniGustoMenu.getText() : null);
-        bean.setPrezzoAlKg(prezzo);
+        bean.setPrezzoDaTesto(campoPrezzoGustoMenu != null ? campoPrezzoGustoMenu.getText() : null);
         bean.setDisponibileOggi(disponibile);
         bean.setCategoria(categoriaCorrenteSelezionata);
         bean.setSottocategoria(sottocategoriaCorrenteSelezionata);
