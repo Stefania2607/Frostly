@@ -831,4 +831,120 @@ public class GestioneTurniEmergenzeControl {
     private String oraCorrente() {
         return "Oggi " + LocalTime.now().format(TIME_FMT);
     }
+
+    // ==================== ADAPTER BEAN PER SEPARAZIONE BCE ====================
+
+    public java.util.Map<String, bean.FabbisognoTurnoBean> caricaFabbisogniTurniBean() throws FrostlyException {
+        java.util.Map<String, model.FabbisognoTurno> modelli = caricaFabbisogniTurni();
+        java.util.Map<String, bean.FabbisognoTurnoBean> risultato = new java.util.LinkedHashMap<>();
+        for (java.util.Map.Entry<String, model.FabbisognoTurno> entry : modelli.entrySet()) {
+            risultato.put(entry.getKey(), toFabbisognoBean(entry.getValue()));
+        }
+        return risultato;
+    }
+
+    public void salvaFabbisogniTurniBean(java.util.Map<String, bean.FabbisognoTurnoBean> fabbisogniBean)
+            throws FrostlyException {
+        java.util.Map<String, model.FabbisognoTurno> modelli = new java.util.LinkedHashMap<>();
+        if (fabbisogniBean != null) {
+            for (java.util.Map.Entry<String, bean.FabbisognoTurnoBean> entry : fabbisogniBean.entrySet()) {
+                modelli.put(entry.getKey(), fromFabbisognoBean(entry.getValue()));
+            }
+        }
+        salvaFabbisogniTurni(modelli);
+    }
+
+    public bean.PropostaTurniSettimanaBean generaPropostaSettimanaBean(
+            java.time.LocalDate lunediSettimana,
+            bean.ConfigurazioneGenerazioneTurniBean cfgBean) throws FrostlyException {
+        model.ConfigurazioneGenerazioneTurni cfg = fromConfigurazioneBean(cfgBean);
+        return generaPropostaSettimana(lunediSettimana, cfg);
+    }
+
+    public bean.PropostaTurniSettimanaBean rigeneraPropostaSettimanaBean(
+            java.time.LocalDate lunediSettimana,
+            bean.ConfigurazioneGenerazioneTurniBean cfgBean) throws FrostlyException {
+        model.ConfigurazioneGenerazioneTurni nextCfg = fromConfigurazioneBean(cfgBean).conNuovoSeed();
+        if (nextCfg.mantieneTurniNonBloccatiEsistenti()) {
+            nextCfg.setModalita(model.ConfigurazioneGenerazioneTurni.ModalitaGenerazione.RIGENERA_NON_BLOCCATI);
+        }
+        if (cfgBean != null) {
+            cfgBean.setSeedRigenerazione(nextCfg.getSeedRigenerazione());
+            cfgBean.setModalita(nextCfg.getModalita().name());
+        }
+        return generaPropostaSettimana(lunediSettimana, nextCfg);
+    }
+
+    public static bean.FabbisognoTurnoBean toFabbisognoBean(model.FabbisognoTurno f) {
+        bean.FabbisognoTurnoBean b = new bean.FabbisognoTurnoBean();
+        if (f == null) {
+            return b;
+        }
+        b.setGiornoValore(f.getGiorno().getValue());
+        b.setIndiceFascia(f.getIndiceFascia());
+        b.setTotaleRichiesto(f.getTotaleRichiesto());
+        java.util.Map<String, Integer> minimi = new java.util.LinkedHashMap<>();
+        for (java.util.Map.Entry<model.MansioneDipendente, Integer> e : f.getMinimiPerMansione().entrySet()) {
+            minimi.put(e.getKey().name(), e.getValue());
+        }
+        b.setMinimiPerMansione(minimi);
+        return b;
+    }
+
+    public static model.FabbisognoTurno fromFabbisognoBean(bean.FabbisognoTurnoBean b) {
+        model.FabbisognoTurno f = new model.FabbisognoTurno(
+                java.time.DayOfWeek.of(b.getGiornoValore()),
+                b.getIndiceFascia(),
+                b.getTotaleRichiesto());
+        for (java.util.Map.Entry<String, Integer> e : b.getMinimiPerMansione().entrySet()) {
+            try {
+                f.setMinimoMansione(model.MansioneDipendente.valueOf(e.getKey()), e.getValue());
+            } catch (IllegalArgumentException ignored) {
+                // Ignora eventuali chiavi non riconosciute
+            }
+        }
+        return f;
+    }
+
+    public static bean.ConfigurazioneGenerazioneTurniBean toConfigurazioneBean(model.ConfigurazioneGenerazioneTurni c) {
+        bean.ConfigurazioneGenerazioneTurniBean b = new bean.ConfigurazioneGenerazioneTurniBean();
+        if (c == null) {
+            return b;
+        }
+        b.setTipoGenerazione(c.getTipoGenerazione().name());
+        b.setModalita(c.getModalita().name());
+        b.setPriorita(c.getPriorita().name());
+        b.setRiposoMinimoOre(c.getRiposoMinimoOre());
+        b.setDurataMinimaOreFlessibile(c.getDurataMinimaOreFlessibile());
+        b.setDurataMassimaOreFlessibile(c.getDurataMassimaOreFlessibile());
+        b.setIncrementoMinutiFlessibile(c.getIncrementoMinutiFlessibile());
+        b.setMaxTurniGiorno(c.getMaxTurniGiorno());
+        b.setIntervalloPreferitoOre(c.getIntervalloPreferitoOre());
+        b.setSeedRigenerazione(c.getSeedRigenerazione());
+        return b;
+    }
+
+    public static model.ConfigurazioneGenerazioneTurni fromConfigurazioneBean(bean.ConfigurazioneGenerazioneTurniBean b) {
+        model.ConfigurazioneGenerazioneTurni c = new model.ConfigurazioneGenerazioneTurni();
+        if (b == null) {
+            return c;
+        }
+        if (b.getTipoGenerazione() != null) {
+            c.setTipoGenerazione(model.ConfigurazioneGenerazioneTurni.TipoGenerazione.valueOf(b.getTipoGenerazione()));
+        }
+        if (b.getModalita() != null) {
+            c.setModalita(model.ConfigurazioneGenerazioneTurni.ModalitaGenerazione.valueOf(b.getModalita()));
+        }
+        if (b.getPriorita() != null) {
+            c.setPriorita(model.ConfigurazioneGenerazioneTurni.PrioritaOttimizzazione.valueOf(b.getPriorita()));
+        }
+        c.setRiposoMinimoOre(b.getRiposoMinimoOre());
+        c.setDurataMinimaOreFlessibile(b.getDurataMinimaOreFlessibile());
+        c.setDurataMassimaOreFlessibile(b.getDurataMassimaOreFlessibile());
+        c.setIncrementoMinutiFlessibile(b.getIncrementoMinutiFlessibile());
+        c.setMaxTurniGiorno(b.getMaxTurniGiorno());
+        c.setIntervalloPreferitoOre(b.getIntervalloPreferitoOre());
+        c.setSeedRigenerazione(b.getSeedRigenerazione());
+        return c;
+    }
 }

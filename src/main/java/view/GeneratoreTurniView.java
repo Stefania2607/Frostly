@@ -46,6 +46,15 @@ public final class GeneratoreTurniView {
     /**
      * Apre la finestra di configurazione del generatore automatico di turni.
      */
+    public static void apriDialogConfigurazioneBean(Window owner,
+                                                    LocalDate lunediSettimana,
+                                                    List<DipendenteBean> dipendenti,
+                                                    Runnable onApriFabbisogni,
+                                                    Consumer<bean.ConfigurazioneGenerazioneTurniBean> onAvviaGenerazione) {
+        apriDialogConfigurazione(owner, lunediSettimana, dipendenti, onApriFabbisogni, cfg ->
+                onAvviaGenerazione.accept(control.applicativo.GestioneTurniEmergenzeControl.toConfigurazioneBean(cfg)));
+    }
+
     public static void apriDialogConfigurazione(Window owner,
                                                 LocalDate lunediSettimana,
                                                 List<DipendenteBean> dipendenti,
@@ -287,6 +296,26 @@ public final class GeneratoreTurniView {
      * Dialog per configurare il fabbisogno di personale (totale e minimi per mansione)
      * per ciascun giorno e fascia oraria del catalogo.
      */
+    public static void apriDialogConfiguraFabbisogniBean(Window owner,
+                                                         Map<String, bean.FabbisognoTurnoBean> fabbisogniCorrenti,
+                                                         Consumer<Map<String, bean.FabbisognoTurnoBean>> onSalva) {
+        Map<String, FabbisognoTurno> modelli = new java.util.LinkedHashMap<>();
+        if (fabbisogniCorrenti != null) {
+            for (Map.Entry<String, bean.FabbisognoTurnoBean> e : fabbisogniCorrenti.entrySet()) {
+                modelli.put(e.getKey(), control.applicativo.GestioneTurniEmergenzeControl.fromFabbisognoBean(e.getValue()));
+            }
+        }
+        apriDialogConfiguraFabbisogni(owner, modelli, nuoviModelli -> {
+            Map<String, bean.FabbisognoTurnoBean> nuoviBean = new java.util.LinkedHashMap<>();
+            if (nuoviModelli != null) {
+                for (Map.Entry<String, FabbisognoTurno> e : nuoviModelli.entrySet()) {
+                    nuoviBean.put(e.getKey(), control.applicativo.GestioneTurniEmergenzeControl.toFabbisognoBean(e.getValue()));
+                }
+            }
+            onSalva.accept(nuoviBean);
+        });
+    }
+
     public static void apriDialogConfiguraFabbisogni(Window owner,
                                                      Map<String, FabbisognoTurno> fabbisogniCorrenti,
                                                      Consumer<Map<String, FabbisognoTurno>> onSalva) {

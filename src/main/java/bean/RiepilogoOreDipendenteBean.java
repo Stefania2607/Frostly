@@ -144,4 +144,8 @@ public class RiepilogoOreDipendenteBean {
         }
         return sb.length() > 0 ? sb.toString() : "ST";
     }
+
+    public static String formattaOre(double ore) {
+        return ConfigurazioneOreDipendente.formattaOre(ore);
+    }
 }

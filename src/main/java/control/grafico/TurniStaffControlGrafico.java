@@ -225,10 +225,10 @@ public class TurniStaffControlGrafico {
                 ? boxCalendarioTurni.getScene().getWindow() : null;
         GestioneTurniEmergenzeControl turniCtrl = new GestioneTurniEmergenzeControl();
         try {
-            java.util.Map<String, model.FabbisognoTurno> attuali = turniCtrl.caricaFabbisogniTurni();
-            view.GeneratoreTurniView.apriDialogConfiguraFabbisogni(owner, attuali, nuovi -> {
+            java.util.Map<String, bean.FabbisognoTurnoBean> attuali = turniCtrl.caricaFabbisogniTurniBean();
+            view.GeneratoreTurniView.apriDialogConfiguraFabbisogniBean(owner, attuali, nuovi -> {
                 try {
-                    turniCtrl.salvaFabbisogniTurni(nuovi);
+                    turniCtrl.salvaFabbisogniTurniBean(nuovi);
                     onEsito.accept("✅ Fabbisogni di copertura turni salvati correttamente.", false);
                 } catch (FrostlyException ex) {
                     onEsito.accept("⚠️ " + ex.getMessage(), true);
@@ -245,16 +245,16 @@ public class TurniStaffControlGrafico {
         GestioneTurniEmergenzeControl turniCtrl = new GestioneTurniEmergenzeControl();
         List<bean.DipendenteBean> dipendenti = new control.applicativo.LoginControl().caricaTuttiDipendentiBean();
 
-        view.GeneratoreTurniView.apriDialogConfigurazione(
+        view.GeneratoreTurniView.apriDialogConfigurazioneBean(
                 owner,
                 lunediSettimanaAttiva,
                 dipendenti,
                 this::apriConfigurazioneFabbisogni,
                 cfgScelta -> {
                     try {
-                        final model.ConfigurazioneGenerazioneTurni[] cfgRef = {cfgScelta};
+                        final bean.ConfigurazioneGenerazioneTurniBean[] cfgRef = {cfgScelta};
                         final bean.PropostaTurniSettimanaBean[] propRef = {
-                                turniCtrl.generaPropostaSettimana(lunediSettimanaAttiva, cfgRef[0])
+                                turniCtrl.generaPropostaSettimanaBean(lunediSettimanaAttiva, cfgRef[0])
                         };
                         view.AnteprimaTurniView.apriAnteprima(
                                 owner,
@@ -262,14 +262,7 @@ public class TurniStaffControlGrafico {
                                 dipendenti,
                                 () -> {
                                     try {
-                                        // Premendo Rigenera in anteprima ricalcola tutti i turni non bloccati
-                                        // con un nuovo seed (mantenendo sempre intatti i turni con lucchetto)
-                                        model.ConfigurazioneGenerazioneTurni nextCfg = cfgRef[0].conNuovoSeed();
-                                        if (nextCfg.mantieneTurniNonBloccatiEsistenti()) {
-                                            nextCfg.setModalita(model.ConfigurazioneGenerazioneTurni.ModalitaGenerazione.RIGENERA_NON_BLOCCATI);
-                                        }
-                                        cfgRef[0] = nextCfg;
-                                        propRef[0] = turniCtrl.generaPropostaSettimana(lunediSettimanaAttiva, cfgRef[0]);
+                                        propRef[0] = turniCtrl.rigeneraPropostaSettimanaBean(lunediSettimanaAttiva, cfgRef[0]);
                                         return propRef[0];
                                     } catch (FrostlyException ex) {
                                         onEsito.accept("⚠️ " + ex.getMessage(), true);
@@ -400,7 +393,7 @@ public class TurniStaffControlGrafico {
                     int permessiInAttesa = turniCtrl.contaRichiesteIndisponibilitaInAttesa();
                     StringBuilder summary = new StringBuilder();
                     summary.append(turniSett).append(" turni · ")
-                           .append(model.ConfigurazioneOreDipendente.formattaOre(oreTot)).append(" h");
+                           .append(bean.RiepilogoOreDipendenteBean.formattaOre(oreTot)).append(" h");
                     if (alertCount > 0) {
                         summary.append(" · ").append(alertCount).append(" avvisi");
                     }
