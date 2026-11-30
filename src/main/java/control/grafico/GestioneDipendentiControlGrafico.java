@@ -18,9 +18,8 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
+import bean.ConfigurazioneNuovoDipendenteBean;
 import bean.DipendenteBean;
-import model.ConfigurazioneOreDipendente;
-import model.DisponibilitaDipendente;
 import view.DisponibilitaStaffView;
 import view.GestioneDipendentiView;
 
@@ -48,7 +47,7 @@ public class GestioneDipendentiControlGrafico {
 
     private VBox contenitoreModerno;
     private GestioneDipendentiView.ComponentiForm formModerno;
-    private DisponibilitaDipendente disponibilitaNuovoDipendente = DisponibilitaDipendente.tuttoDisponibile();
+    private String disponibilitaNuovoDipendenteSerializzata = null;
 
     private final BiConsumer<String, Boolean> onEsito;
     private final Runnable onRichiediAggiornamento;
@@ -155,12 +154,15 @@ public class GestioneDipendentiControlGrafico {
     }
 
     private void apriConfigurazioneDisponibilitaNuovo() {
-        DisponibilitaStaffView.apriDialogSoloDisponibilita(getOwnerWindow(), disponibilitaNuovoDipendente, nuova -> {
-            this.disponibilitaNuovoDipendente = nuova;
-            if (formModerno != null && formModerno.btnConfiguraDispNuovo != null) {
-                formModerno.btnConfiguraDispNuovo.setText("📅 Disponibilità: " + nuova.getRiepilogoSintetico());
-            }
-        });
+        DisponibilitaStaffView.apriDialogSoloDisponibilitaSerializzata(
+                getOwnerWindow(),
+                disponibilitaNuovoDipendenteSerializzata,
+                (nuovaSerializzata, riepilogo) -> {
+                    this.disponibilitaNuovoDipendenteSerializzata = nuovaSerializzata;
+                    if (formModerno != null && formModerno.btnConfiguraDispNuovo != null) {
+                        formModerno.btnConfiguraDispNuovo.setText("📅 Disponibilità: " + riepilogo);
+                    }
+                });
     }
 
     public void apriConfigurazioneDipendenteSelezionato() {
@@ -229,19 +231,18 @@ public class GestioneDipendentiControlGrafico {
             nuovo.setPassword(tfPass != null ? tfPass.getText() : "");
             //wrapping bean
 
-            ConfigurazioneOreDipendente cfgOre;
+            ConfigurazioneNuovoDipendenteBean cfgBean = new ConfigurazioneNuovoDipendenteBean();
             boolean intervallo = cbMod != null && cbMod.getValue() != null
                     && cbMod.getValue().toLowerCase().contains("intervallo");
+            cfgBean.setIntervallo(intervallo);
             if (intervallo) {
-                double min = DisponibilitaStaffView.parseOreDouble(
-                        tfMin != null ? tfMin.getText() : "", "Minimo ore settimanali");
-                double max = DisponibilitaStaffView.parseOreDouble(
-                        tfMax != null ? tfMax.getText() : "", "Massimo ore settimanali");
-                cfgOre = ConfigurazioneOreDipendente.intervallo(min, max);
+                cfgBean.setOreMin(DisponibilitaStaffView.parseOreDouble(
+                        tfMin != null ? tfMin.getText() : "", "Minimo ore settimanali"));
+                cfgBean.setOreMax(DisponibilitaStaffView.parseOreDouble(
+                        tfMax != null ? tfMax.getText() : "", "Massimo ore settimanali"));
             } else {
-                double fisse = DisponibilitaStaffView.parseOreDouble(
-                        tfMin != null ? tfMin.getText() : "", "Ore settimanali fisse");
-                cfgOre = ConfigurazioneOreDipendente.oreFisse(fisse);
+                cfgBean.setOreFisse(DisponibilitaStaffView.parseOreDouble(
+                        tfMin != null ? tfMin.getText() : "", "Ore settimanali fisse"));
             }
 
             Integer maxTurni = null;
@@ -260,12 +261,13 @@ public class GestioneDipendentiControlGrafico {
                     throw new DatiNonValidiException("Il limite massimo di turni settimanali deve essere un numero intero positivo.");
                 }
             }
+            cfgBean.setMaxTurniSettimanali(maxTurni);
+            cfgBean.setDisponibilitaSerializzata(disponibilitaNuovoDipendenteSerializzata);
 
-            LoginBean creato = new LoginControl().creaProfiloDipendente(
-                    nuovo, cfgOre, disponibilitaNuovoDipendente, maxTurni);
+            LoginBean creato = new LoginControl().creaProfiloDipendente(nuovo, cfgBean);
             String infoMax = maxTurni != null ? (" • Max turni: " + maxTurni) : "";
             onEsito.accept("✅ Profilo dipendente creato per " + creato.getNomeCompleto()
-                    + " (" + cfgOre.getEtichettaObiettivo() + infoMax + "). Credenziali: "
+                    + " (" + cfgBean.getEtichettaObiettivo() + infoMax + "). Credenziali: "
                     + creato.getEmail() + " / " + creato.getPassword(), false);
             resetCampiEAggiorna();
         } catch (FrostlyException e) {
@@ -340,7 +342,7 @@ public class GestioneDipendentiControlGrafico {
             formModerno.toggleMaxTurni.setAttivo(false);
             formModerno.btnConfiguraDispNuovo.setText("📅 Configura disponibilità");
         }
-        this.disponibilitaNuovoDipendente = DisponibilitaDipendente.tuttoDisponibile();
+        this.disponibilitaNuovoDipendenteSerializzata = null;
 
         if (campoNomeNuovoDip != null) campoNomeNuovoDip.clear();
         if (campoCognomeNuovoDip != null) campoCognomeNuovoDip.clear();

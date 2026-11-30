@@ -595,6 +595,16 @@ public final class DisponibilitaStaffView {
     /**
      * Pop-up snello per pre-configurare la disponibilità di un nuovo dipendente prima del salvataggio.
      */
+    public static void apriDialogSoloDisponibilitaSerializzata(Window owner,
+                                                               String dispSerializzata,
+                                                               BiConsumer<String, String> onConferma) {
+        DisponibilitaDipendente corrente = (dispSerializzata != null && !dispSerializzata.isBlank())
+                ? DisponibilitaDipendente.deserializza(dispSerializzata)
+                : DisponibilitaDipendente.tuttoDisponibile();
+        apriDialogSoloDisponibilita(owner, corrente, nuova ->
+                onConferma.accept(nuova.serializza(), nuova.getRiepilogoSintetico()));
+    }
+
     public static void apriDialogSoloDisponibilita(Window owner,
                                                    DisponibilitaDipendente corrente,
                                                    Consumer<DisponibilitaDipendente> onConferma) {

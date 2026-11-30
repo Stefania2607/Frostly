@@ -89,6 +89,24 @@ public class LoginControl {
         return registrazioneBean;
     }
 
+    /** Creazione di un profilo dipendente ricevendo la configurazione incapsulata in Bean (BCE). */
+    public LoginBean creaProfiloDipendente(LoginBean dipendenteBean,
+                                           bean.ConfigurazioneNuovoDipendenteBean cfgBean) throws FrostlyException {
+        if (cfgBean == null) {
+            throw new DatiNonValidiException("Configurazione ore del dipendente mancante.");
+        }
+        model.ConfigurazioneOreDipendente cfgOre = cfgBean.isIntervallo()
+                ? model.ConfigurazioneOreDipendente.intervallo(cfgBean.getOreMin(), cfgBean.getOreMax())
+                : model.ConfigurazioneOreDipendente.oreFisse(cfgBean.getOreFisse());
+        model.DisponibilitaDipendente disp = (cfgBean.getDisponibilitaSerializzata() != null
+                && !cfgBean.getDisponibilitaSerializzata().isBlank())
+                ? model.DisponibilitaDipendente.deserializza(cfgBean.getDisponibilitaSerializzata())
+                : model.DisponibilitaDipendente.tuttoDisponibile();
+        LoginBean creato = creaProfiloDipendente(dipendenteBean, cfgOre, disp, cfgBean.getMaxTurniSettimanali());
+        cfgBean.setEtichettaObiettivo(cfgOre.getEtichettaObiettivo());
+        return creato;
+    }
+
     /** Creazione di un profilo dipendente con monte ore obbligatorio e disponibilità. */
     public LoginBean creaProfiloDipendente(LoginBean dipendenteBean,
                                            model.ConfigurazioneOreDipendente configurazioneOre,
