@@ -10,6 +10,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 import model.Emergenza;
+import model.RichiestaIndisponibilita;
 
 /**
  * Implementazione DBMS di EmergenzaDAO.
@@ -50,7 +51,7 @@ public class EmergenzaDAODbms implements EmergenzaDAO {
     }
 
     @Override
-    public List<model.RichiestaIndisponibilita> caricaRichiesteIndisponibilita() {
+    public List<RichiestaIndisponibilita> caricaRichiesteIndisponibilita() {
         String sql = "SELECT codice_richiesta, email_dipendente, nome_dipendente, data_richiesta, motivazione, stato, nota_maestro "
                 + "FROM richieste_indisponibilita";
         try {

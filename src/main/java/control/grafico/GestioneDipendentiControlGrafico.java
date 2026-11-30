@@ -227,6 +227,7 @@ public class GestioneDipendentiControlGrafico {
             nuovo.setCognome(tfCognome != null ? tfCognome.getText() : "");
             nuovo.setEmail(tfEmail != null ? tfEmail.getText() : "");
             nuovo.setPassword(tfPass != null ? tfPass.getText() : "");
+            //wrapping bean
 
             ConfigurazioneOreDipendente cfgOre;
             boolean intervallo = cbMod != null && cbMod.getValue() != null

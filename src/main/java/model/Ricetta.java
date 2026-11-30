@@ -20,10 +20,6 @@ public class Ricetta {
         this.composizione = new ArrayList<>();
     }
 
-    public void aggiungiIngrediente(Ingrediente ingrediente, double dosePerVaschetta) {
-        this.composizione.add(new IngredienteRicetta(ingrediente, dosePerVaschetta));
-    }
-
     public boolean verificaDisponibilitaIngredienti(int numeroVaschette) {
         for (IngredienteRicetta voce : composizione) {
             double fabbisogno = voce.calcolaFabbisogno(numeroVaschette);

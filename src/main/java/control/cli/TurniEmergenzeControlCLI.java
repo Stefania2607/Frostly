@@ -9,7 +9,7 @@ import frostly.exception.FrostlyException;
 import java.util.Scanner;
 
 /**
- * Controller CLI dedicato alla gestione di turni, emergenze e magazzino per Maestro e Dipendenti.
+ * Controller CLI GRAFICO dedicato alla gestione di turni, emergenze e magazzino per Maestro e Dipendenti.
  */
 @SuppressWarnings("java:S106")
 public class TurniEmergenzeControlCLI {

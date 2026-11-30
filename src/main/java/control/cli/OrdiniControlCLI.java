@@ -11,7 +11,7 @@ import frostly.exception.IngredienteEsauritoException;
 import java.util.Scanner;
 
 /**
- * Controller CLI dedicato ai casi d'uso di pre-ordine vaschette e richieste di gusti personalizzati.
+ * Controller CLI GRAFICO dedicato ai casi d'uso di pre-ordine vaschette e richieste di gusti personalizzati.
  */
 @SuppressWarnings("java:S106")
 public class OrdiniControlCLI {
