@@ -257,7 +257,9 @@ public class GelateriaControlGrafico {
                 this::aggiungiProdottoMenuAlCarrello);
     }
     public void onClickAggiungiGustoAllaVaschetta(GustoBean g) {
-        vaschettaHelper.aggiungiORimuoviGusto(g);
+        if (g != null) {
+            vaschettaHelper.aggiungiORimuoviGusto(g.getNome());
+        }
     }
 
     @FXML public void onClickFormato350() {

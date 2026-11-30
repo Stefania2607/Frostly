@@ -2,6 +2,7 @@ package control.grafico;
 
 import bean.CarrelloBean;
 import bean.DatiConsegnaBean;
+import bean.EsitoDisponibilitaBean;
 import bean.EsitoPagamentoBean;
 import bean.OrdineBean;
 import bean.ScontrinoBean;
@@ -53,18 +54,15 @@ public class CheckoutControlGrafico {
     }
 
     public boolean verificaLimiteDisponibilitaPerProdotto(String nomeProdotto) {
-        int maxDisp = new GestioneMenuControl().calcolaMaxOrdinabile(nomeProdotto);
-        if (maxDisp < 0) {
-            return true;
-        }
-        if (maxDisp == 0) {
+        EsitoDisponibilitaBean esito = new GestioneMenuControl()
+                .verificaDisponibilitaProdotto(carrello, nomeProdotto);
+        if (esito.isEsaurito()) {
             onAggiornaCatalogo.run();
-            mostraEsito.accept("⚠️ '" + nomeProdotto + "' è momentaneamente esaurito.", true);
+            mostraEsito.accept(esito.getMessaggio(), true);
             return false;
         }
-        int giaNelCarrello = contaQuantitaProdottoNelCarrello(nomeProdotto);
-        if (giaNelCarrello >= maxDisp) {
-            mostraEsito.accept("⚠️ Disponibilità massima raggiunta per '" + nomeProdotto + "' (max " + maxDisp + " ordinabili).", true);
+        if (!esito.isDisponibile()) {
+            mostraEsito.accept(esito.getMessaggio(), true);
             return false;
         }
         return true;
@@ -231,17 +229,5 @@ public class CheckoutControlGrafico {
 
         onOrdineCompletato.run();
         return scontrino;
-    }
-
-    private int contaQuantitaProdottoNelCarrello(String nomeProdotto) {
-        if (nomeProdotto == null || nomeProdotto.isBlank()) return 0;
-        int totale = 0;
-        for (VaschettaItemBean item : carrello.getArticoli()) {
-            if (item.ottieniPesoKg() <= 0.0 && !item.ottieniGusti().isEmpty()
-                    && nomeProdotto.equalsIgnoreCase(item.ottieniGusti().get(0))) {
-                totale += item.getQuantita();
-            }
-        }
-        return totale;
     }
 }

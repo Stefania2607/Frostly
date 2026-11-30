@@ -242,8 +242,11 @@ public class CatalogoMenuStaffControlGrafico {
 
     public void cambiaDisponibilitaGusto() {
         try {
-            new GestioneMenuControl().cambiaDisponibilitaGustoMenu(campoNomeGustoMenu.getText());
-            notificaEsito.accept("✅ Disponibilita' in vetrina aggiornata per: " + campoNomeGustoMenu.getText(), false);
+            GustoBean richiesta = new GustoBean();
+            richiesta.setNome(campoNomeGustoMenu.getText());
+            GustoBean aggiornato = new GestioneMenuControl().cambiaDisponibilitaGustoMenu(richiesta);
+            String stato = aggiornato.isDisponibileOggi() ? "IN VETRINA" : "ESAURITO";
+            notificaEsito.accept("✅ Disponibilita' aggiornata per '" + aggiornato.getNome() + "' (" + stato + ")", false);
             onAggiornaGlobale.run();
         } catch (FrostlyException e) {
             notificaEsito.accept("⚠️ " + e.getMessage(), true);
@@ -283,18 +286,6 @@ public class CatalogoMenuStaffControlGrafico {
             boolean isGelato = "Gelati".equalsIgnoreCase(categoriaCorrenteSelezionata);
             campoPrezzoGustoMenu.setPromptText(isGelato ? "Prezzo €/kg" : "Prezzo €");
         }
-    }
-
-    private String sottocategoriaPredefinita(String cat) {
-        if ("Crepes".equalsIgnoreCase(cat)) return "Farciture";
-        if ("Panna".equalsIgnoreCase(cat)) return "Porzioni";
-        if ("Cioccolate calde".equalsIgnoreCase(cat)) return "Classiche";
-        if ("Bevande".equalsIgnoreCase(cat)) return "Acqua";
-        if ("Caffetteria".equalsIgnoreCase(cat)) return "Caffe";
-        if ("Biscotti".equalsIgnoreCase(cat)) return "Secchi";
-        if ("Crostate".equalsIgnoreCase(cat)) return "Classiche";
-        if ("Tisane".equalsIgnoreCase(cat)) return "Tè Neri";
-        return "Creme";
     }
 
     private void riempiFormGusto(GustoBean g) {
@@ -353,11 +344,6 @@ public class CatalogoMenuStaffControlGrafico {
     }
 
     private void salvaOAggiornaGustoConDisponibilita(boolean disponibile) throws FrostlyException {
-        String catDaSalvare = (categoriaCorrenteSelezionata != null && !categoriaCorrenteSelezionata.trim().isEmpty())
-                ? categoriaCorrenteSelezionata : "Gelati";
-        String sottoDaSalvare = (sottocategoriaCorrenteSelezionata != null && !sottocategoriaCorrenteSelezionata.trim().isEmpty())
-                ? sottocategoriaCorrenteSelezionata : sottocategoriaPredefinita(catDaSalvare);
-
         String prezzoTesto = campoPrezzoGustoMenu != null ? campoPrezzoGustoMenu.getText() : null;
         double prezzo;
         try {
@@ -366,24 +352,18 @@ public class CatalogoMenuStaffControlGrafico {
             throw new DatiNonValidiException("Inserisci un prezzo valido (es. 2.50 o 24.0).");
         }
 
-        String imgUrl = campoImmagineMenu == null ? "" : campoImmagineMenu.getText().trim();
-        if (!imgUrl.isEmpty()
-                && !imgUrl.matches("(?i)^(https?|file)://.+")
-                && !imgUrl.startsWith("immagini_menu/")
-                && !imgUrl.matches("^[A-Za-z0-9._-]+$")) {
-            throw new DatiNonValidiException("La foto deve essere un file locale (immagini_menu/...) o un link http:// o https://");
-        }
+        GustoBean bean = new GustoBean();
+        bean.setNome(campoNomeGustoMenu != null ? campoNomeGustoMenu.getText() : null);
+        bean.setDescrizione(campoDescGustoMenu != null ? campoDescGustoMenu.getText() : null);
+        bean.setAllergeni(campoAllergeniGustoMenu != null ? campoAllergeniGustoMenu.getText() : null);
+        bean.setPrezzoAlKg(prezzo);
+        bean.setDisponibileOggi(disponibile);
+        bean.setCategoria(categoriaCorrenteSelezionata);
+        bean.setSottocategoria(sottocategoriaCorrenteSelezionata);
+        bean.setImmagineUrl(campoImmagineMenu == null ? "" : campoImmagineMenu.getText().trim());
 
-        new GestioneMenuControl().salvaOAggiornaGustoMenu(
-                campoNomeGustoMenu.getText(),
-                campoDescGustoMenu.getText(),
-                campoAllergeniGustoMenu.getText(),
-                prezzo,
-                disponibile,
-                catDaSalvare,
-                sottoDaSalvare,
-                imgUrl);
-        notificaEsito.accept("✅ Menu aggiornato con successo: '" + campoNomeGustoMenu.getText() + "' salvato!", false);
+        new GestioneMenuControl().salvaOAggiornaGustoMenu(bean);
+        notificaEsito.accept("✅ Menu aggiornato con successo: '" + bean.getNome() + "' salvato!", false);
         onAggiornaGlobale.run();
     }
 

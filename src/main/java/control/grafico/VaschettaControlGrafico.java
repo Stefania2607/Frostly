@@ -101,23 +101,20 @@ public class VaschettaControlGrafico {
         }
     }
 
-    public void aggiungiORimuoviGusto(GustoBean g) {
-        List<GustoBean> scelti = carrello.getGustiNellaVaschetta();
-        if (scelti.contains(g)) {
-            scelti.remove(g);
-            onEsito.accept("ℹ️ Gusto '" + g.getNome() + "' rimosso dalla vaschetta.", false);
-        } else {
-            if (scelti.size() >= carrello.getMaxGustiVaschetta()) {
-                onEsito.accept("⚠️ Hai già raggiunto il limite di " + carrello.getMaxGustiVaschetta()
-                        + " gusti per questo formato. Rimuovine uno per fare spazio!", true);
-                return;
+    public void aggiungiORimuoviGusto(String nomeGusto) {
+        try {
+            boolean aggiunto = new OrdiniControl().aggiungiORimuoviGustoVaschetta(carrello, nomeGusto);
+            if (aggiunto) {
+                onEsito.accept("🍦 '" + nomeGusto + "' aggiunto alla vaschetta! Quando hai finito clicca su '➕ Metti Vaschetta nel Carrello'.", false);
+            } else {
+                onEsito.accept("ℹ️ Gusto '" + nomeGusto + "' rimosso dalla vaschetta.", false);
             }
-            scelti.add(g);
-            onEsito.accept("🍦 '" + g.getNome() + "' aggiunto alla vaschetta! Quando hai finito clicca su '➕ Metti Vaschetta nel Carrello'.", false);
-        }
-        aggiornaVaschettaGrafica();
-        if (onStatoCambiato != null) {
-            onStatoCambiato.run();
+            aggiornaVaschettaGrafica();
+            if (onStatoCambiato != null) {
+                onStatoCambiato.run();
+            }
+        } catch (FrostlyException e) {
+            onEsito.accept("⚠️ " + e.getMessage(), true);
         }
     }
 
@@ -165,13 +162,7 @@ public class VaschettaControlGrafico {
                 pesoKg,
                 conPanna,
                 conGranella,
-                g -> {
-                    scelti.remove(g);
-                    aggiornaVaschettaGrafica();
-                    if (onStatoCambiato != null) {
-                        onStatoCambiato.run();
-                    }
-                });
+                g -> aggiungiORimuoviGusto(g != null ? g.getNome() : null));
 
         if (lblCapienzaVaschetta != null) {
             int grammi = (int) (pesoKg * 1000);

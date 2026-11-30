@@ -464,7 +464,7 @@ public class ArchivioMemoria {
     public void sincronizzaOrdineDaDb(String codiceOrdine, String emailCliente, String nomeGusto,
                                       double pesoKg, String dataRitiro,
                                       double prezzoTotale, String descrizioneDettagliata) {
-        String descPulita = bean.OrdineBean.pulisciDescrizione(descrizioneDettagliata);
+        String descPulita = OrdineCliente.pulisciDescrizione(descrizioneDettagliata);
         Cliente cli = trovaClientePerEmail(emailCliente);
         if (cli == null) {
             cli = new Cliente("Cliente", emailCliente, emailCliente, "");

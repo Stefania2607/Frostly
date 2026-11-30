@@ -1,6 +1,9 @@
 package control.applicativo;
 
+import bean.CarrelloBean;
+import bean.GustoBean;
 import bean.OrdineBean;
+import bean.RiepilogoOrdiniStaffBean;
 import bean.VaschettaItemBean;
 import dao.DAOFactory;
 import dao.GustoDAO;
@@ -13,14 +16,17 @@ import frostly.exception.FrostlyException;
 import frostly.exception.IngredienteEsauritoException;
 import frostly.exception.RisorsaNonTrovataException;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -45,7 +51,10 @@ public class OrdiniControl {
 
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter TRX_DATETIME_FMT = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss");
+    private static final DateTimeFormatter FMT_DATA_IT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final Pattern PATTERN_TRX_DATETIME = Pattern.compile("TRX-(\\d{8}-\\d{6})");
+    private static final Pattern PATTERN_TRX_DATA = Pattern.compile("TRX-(\\d{8})-");
+    private static final Pattern PATTERN_DATA_IT = Pattern.compile("(\\d{2}/\\d{2}/\\d{4})");
     private static final Map<String, LocalDateTime> ORARI_APPROVAZIONE = new ConcurrentHashMap<>();
 
     public static final long MINUTI_PREPARAZIONE = 4;
@@ -589,5 +598,122 @@ public class OrdiniControl {
         if (ing != null) {
             totali.merge(ing, quantita, Double::sum);
         }
+    }
+
+    /**
+     * Conta gli ordini attualmente in stato IN_ATTESA interrogando il DAO degli ordini.
+     */
+    public int contaOrdiniInAttesa() {
+        int attuali = 0;
+        for (OrdineCliente o : ordineDAO.caricaTuttiOrdini()) {
+            if (o.getStato() == StatoRichiesta.IN_ATTESA) {
+                attuali++;
+            }
+        }
+        return attuali;
+    }
+
+    /**
+     * Recupera gli ordini dal DAO, li ordina per priorita' (IN_ATTESA in cima, poi piu' recenti),
+     * li partiziona tra giornata odierna e storico per giorno e restituisce una RiepilogoOrdiniStaffBean.
+     */
+    public RiepilogoOrdiniStaffBean ottieniRiepilogoOrdiniStaff() {
+        List<OrdineBean> listaOrdinata = new ArrayList<>(visualizzaTuttiOrdini());
+        listaOrdinata.sort((o1, o2) -> {
+            boolean a1 = "IN_ATTESA".equalsIgnoreCase(o1.getStato());
+            boolean a2 = "IN_ATTESA".equalsIgnoreCase(o2.getStato());
+            if (a1 && !a2) return -1;
+            if (!a1 && a2) return 1;
+            String c1 = o1.getCodiceOrdine() != null ? o1.getCodiceOrdine() : "";
+            String c2 = o2.getCodiceOrdine() != null ? o2.getCodiceOrdine() : "";
+            return c2.compareToIgnoreCase(c1);
+        });
+
+        LocalDate oggi = LocalDate.now();
+        List<OrdineBean> ordiniOggi = new ArrayList<>();
+        List<OrdineBean> ordiniInAttesa = new ArrayList<>();
+        Map<LocalDate, List<OrdineBean>> storicoPerGiorno = new TreeMap<>(Comparator.reverseOrder());
+        int archiviati = 0;
+
+        for (OrdineBean ob : listaOrdinata) {
+            if ("IN_ATTESA".equalsIgnoreCase(ob.getStato())) {
+                ordiniInAttesa.add(ob);
+            }
+            LocalDate dataOrd = estraiDataOrdine(ob);
+            if (dataOrd.equals(oggi) || dataOrd.isAfter(oggi)) {
+                ordiniOggi.add(ob);
+            } else {
+                storicoPerGiorno.computeIfAbsent(dataOrd, k -> new ArrayList<>()).add(ob);
+                archiviati++;
+            }
+        }
+
+        RiepilogoOrdiniStaffBean riepilogo = new RiepilogoOrdiniStaffBean();
+        riepilogo.setOrdiniOggi(ordiniOggi);
+        riepilogo.setOrdiniInAttesa(ordiniInAttesa);
+        riepilogo.setStoricoPerGiorno(storicoPerGiorno);
+        riepilogo.setNumeroInAttesa(ordiniInAttesa.size());
+        riepilogo.setNumeroArchiviati(archiviati);
+        return riepilogo;
+    }
+
+    private LocalDate estraiDataOrdine(OrdineBean ob) {
+        String raw = ob.getDataRitiro() != null ? ob.getDataRitiro() : "";
+        Matcher mTrx = PATTERN_TRX_DATA.matcher(raw);
+        if (mTrx.find()) {
+            try {
+                return LocalDate.parse(mTrx.group(1), DateTimeFormatter.BASIC_ISO_DATE);
+            } catch (Exception ignored) {
+                // Fallback ai formati successivi
+            }
+        }
+        Matcher mIt = PATTERN_DATA_IT.matcher(raw);
+        if (mIt.find()) {
+            try {
+                return LocalDate.parse(mIt.group(1), FMT_DATA_IT);
+            } catch (Exception ignored) {
+                // Fallback a oggi
+            }
+        }
+        if (raw.toLowerCase().contains("ieri")) {
+            return LocalDate.now().minusDays(1);
+        }
+        return LocalDate.now();
+    }
+
+    /**
+     * Aggiunge o rimuove un gusto nella vaschetta in composizione verificando esistenza sul DAO
+     * e limite massimo di gusti per il formato selezionato.
+     * Restituisce true se il gusto e' stato aggiunto, false se e' stato rimosso.
+     */
+    public boolean aggiungiORimuoviGustoVaschetta(CarrelloBean carrello, String nomeGusto) throws FrostlyException {
+        if (carrello == null || nomeGusto == null || nomeGusto.isBlank()) {
+            throw new DatiNonValidiException("Seleziona un gusto valido per la vaschetta.");
+        }
+        String nomePulito = nomeGusto.trim();
+        List<GustoBean> scelti = carrello.getGustiNellaVaschetta();
+        for (int i = 0; i < scelti.size(); i++) {
+            GustoBean gb = scelti.get(i);
+            if (gb != null && gb.getNome() != null && gb.getNome().equalsIgnoreCase(nomePulito)) {
+                scelti.remove(i);
+                return false;
+            }
+        }
+        if (scelti.size() >= carrello.getMaxGustiVaschetta()) {
+            throw new DatiNonValidiException("Hai già raggiunto il limite di " + carrello.getMaxGustiVaschetta()
+                    + " gusti per questo formato. Rimuovine uno per fare spazio!");
+        }
+        Gusto g = gustoDAO.trovaGustoPerNome(nomePulito);
+        if (g == null) {
+            throw new RisorsaNonTrovataException("Gusto non trovato nel catalogo: " + nomePulito);
+        }
+        GustoBean bean = new GustoBean(
+                g.getNome(), g.getDescrizione(), g.getAllergeni(),
+                g.getPrezzoAlKg(), g.isDisponibileOggi(), g.getVaschetteDisponibili());
+        bean.setCategoria(g.getCategoria());
+        bean.setSottocategoria(g.getSottocategoria());
+        bean.setImmagineUrl(g.getImmagineUrl());
+        scelti.add(bean);
+        return true;
     }
 }

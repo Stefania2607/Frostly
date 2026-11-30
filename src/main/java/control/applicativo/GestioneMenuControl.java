@@ -1,6 +1,9 @@
 package control.applicativo;
 
+import bean.CarrelloBean;
+import bean.EsitoDisponibilitaBean;
 import bean.GustoBean;
+import bean.VaschettaItemBean;
 import dao.DAOFactory;
 import dao.GustoDAO;
 import dao.IngredienteDAO;
@@ -76,6 +79,56 @@ public class GestioneMenuControl {
         return calcolaPorzioniDisponibili(g, ingredienteDAO.caricaTuttiIngredienti());
     }
 
+    /**
+     * Verifica la disponibilita' reale di un prodotto interrogando i DAO del catalogo/magazzino
+     * e confrontandola con le quantita' gia' presenti nel carrello, restituendo l'esito wrappato in una Bean.
+     */
+    public EsitoDisponibilitaBean verificaDisponibilitaProdotto(CarrelloBean carrello, String nomeProdotto) {
+        EsitoDisponibilitaBean esito = new EsitoDisponibilitaBean();
+        esito.setNomeProdotto(nomeProdotto);
+
+        int maxDisp = calcolaMaxOrdinabile(nomeProdotto);
+        int giaNelCarrello = contaQuantitaProdottoNelCarrello(carrello, nomeProdotto);
+        esito.setMaxOrdinabile(maxDisp);
+        esito.setGiaNelCarrello(giaNelCarrello);
+
+        if (maxDisp < 0) {
+            esito.setDisponibile(true);
+            esito.setEsaurito(false);
+            return esito;
+        }
+        if (maxDisp == 0) {
+            esito.setDisponibile(false);
+            esito.setEsaurito(true);
+            esito.setMessaggio("⚠️ '" + nomeProdotto + "' è momentaneamente esaurito.");
+            return esito;
+        }
+        if (giaNelCarrello >= maxDisp) {
+            esito.setDisponibile(false);
+            esito.setEsaurito(false);
+            esito.setMessaggio("⚠️ Disponibilità massima raggiunta per '" + nomeProdotto
+                    + "' (max " + maxDisp + " ordinabili).");
+            return esito;
+        }
+        esito.setDisponibile(true);
+        esito.setEsaurito(false);
+        return esito;
+    }
+
+    private int contaQuantitaProdottoNelCarrello(CarrelloBean carrello, String nomeProdotto) {
+        if (carrello == null || nomeProdotto == null || nomeProdotto.isBlank()) {
+            return 0;
+        }
+        int totale = 0;
+        for (VaschettaItemBean item : carrello.getArticoli()) {
+            if (item.ottieniPesoKg() <= 0.0 && !item.ottieniGusti().isEmpty()
+                    && nomeProdotto.equalsIgnoreCase(item.ottieniGusti().get(0))) {
+                totale += item.getQuantita();
+            }
+        }
+        return totale;
+    }
+
     public int calcolaPorzioniDisponibili(Gusto g, List<model.Ingrediente> magazzino) {
         if (g == null || magazzino == null || magazzino.isEmpty()) {
             return -1;
@@ -127,7 +180,13 @@ public class GestioneMenuControl {
      * per tutte le materie prime o articoli correlati al prodotto del menu.
      */
     public boolean haScorteSufficientiPerProdotto(Gusto g, List<model.Ingrediente> magazzino) {
-        if (g == null || magazzino == null || magazzino.isEmpty()) {
+        if (g == null) {
+            return true;
+        }
+        if (g.getRicetta() != null && !g.getRicetta().getComposizione().isEmpty()) {
+            return g.getRicetta().verificaDisponibilitaIngredienti(1);
+        }
+        if (magazzino == null || magazzino.isEmpty()) {
             return true;
         }
         String nome = g.getNome() != null ? g.getNome().trim() : "";
@@ -156,6 +215,37 @@ public class GestioneMenuControl {
         return true;
     }
 
+    public void salvaOAggiornaGustoMenu(GustoBean bean) throws FrostlyException {
+        if (bean == null) {
+            throw new DatiNonValidiException("I dati del prodotto non possono essere nulli.");
+        }
+        String cat = (bean.getCategoria() != null && !bean.getCategoria().trim().isEmpty())
+                ? bean.getCategoria().trim() : "Gelati";
+        String sotto = (bean.getSottocategoria() != null && !bean.getSottocategoria().trim().isEmpty())
+                ? bean.getSottocategoria().trim() : sottocategoriaPredefinita(cat);
+        salvaOAggiornaGustoMenu(
+                bean.getNome(),
+                bean.getDescrizione(),
+                bean.getAllergeni(),
+                bean.getPrezzoAlKg(),
+                bean.isDisponibileOggi(),
+                cat,
+                sotto,
+                bean.getImmagineUrl());
+    }
+
+    public static String sottocategoriaPredefinita(String cat) {
+        if ("Crepes".equalsIgnoreCase(cat)) return "Farciture";
+        if ("Panna".equalsIgnoreCase(cat)) return "Porzioni";
+        if ("Cioccolate calde".equalsIgnoreCase(cat)) return "Classiche";
+        if ("Bevande".equalsIgnoreCase(cat)) return "Acqua";
+        if ("Caffetteria".equalsIgnoreCase(cat)) return "Caffe";
+        if ("Biscotti".equalsIgnoreCase(cat)) return "Secchi";
+        if ("Crostate".equalsIgnoreCase(cat)) return "Classiche";
+        if ("Tisane".equalsIgnoreCase(cat)) return "Tè Neri";
+        return "Creme";
+    }
+
     public void salvaOAggiornaGustoMenu(String nome, String descrizione, String allergeni,
                                         double prezzo, boolean disponibile) throws FrostlyException {
         salvaOAggiornaGustoMenu(nome, descrizione, allergeni, prezzo, disponibile, "Gelati", "Creme", "");
@@ -174,13 +264,20 @@ public class GestioneMenuControl {
             throw new DatiNonValidiException("Il prezzo deve essere maggiore di zero.");
         }
 
+        String imgPulita = immagineUrl == null ? "" : immagineUrl.trim();
+        if (!imgPulita.isEmpty()
+                && !imgPulita.matches("(?i)^(https?|file)://.+")
+                && !imgPulita.startsWith("immagini_menu/")
+                && !imgPulita.matches("^[A-Za-z0-9._-]+$")) {
+            throw new DatiNonValidiException("La foto deve essere un file locale (immagini_menu/...) o un link http:// o https://");
+        }
+
         String allergeniPuliti = (allergeni == null || allergeni.trim().isEmpty())
                 ? "Latte" : allergeni.trim();
 
         String catPulita = (categoria == null || categoria.trim().isEmpty()) ? "Gelati" : categoria.trim();
         String sottoPulita = (sottocategoria == null || sottocategoria.trim().isEmpty())
-                ? catPulita : sottocategoria.trim();
-        String imgPulita = immagineUrl == null ? "" : immagineUrl.trim();
+                ? sottocategoriaPredefinita(catPulita) : sottocategoria.trim();
 
         Gusto esistente = gustoDAO.trovaGustoPerNome(nome.trim());
         if (esistente != null) {
@@ -242,7 +339,14 @@ public class GestioneMenuControl {
         }
     }
 
-    public void cambiaDisponibilitaGustoMenu(String nomeGusto) throws FrostlyException {
+    public GustoBean cambiaDisponibilitaGustoMenu(GustoBean bean) throws FrostlyException {
+        if (bean == null) {
+            throw new DatiNonValidiException("Seleziona prima un gusto dal menu.");
+        }
+        return cambiaDisponibilitaGustoMenu(bean.getNome());
+    }
+
+    public GustoBean cambiaDisponibilitaGustoMenu(String nomeGusto) throws FrostlyException {
         if (nomeGusto == null || nomeGusto.trim().isEmpty()) {
             throw new DatiNonValidiException("Seleziona prima un gusto dal menu.");
         }
@@ -252,6 +356,13 @@ public class GestioneMenuControl {
         }
         g.setDisponibileOggi(!g.isDisponibileOggi());
         gustoDAO.salvaGustoMenu(g);
+        GustoBean aggiornato = new GustoBean(
+                g.getNome(), g.getDescrizione(), g.getAllergeni(),
+                g.getPrezzoAlKg(), g.isDisponibileOggi(), g.getVaschetteDisponibili());
+        aggiornato.setCategoria(g.getCategoria());
+        aggiornato.setSottocategoria(g.getSottocategoria());
+        aggiornato.setImmagineUrl(g.getImmagineUrl());
+        return aggiornato;
     }
 
     public void eliminaGustoMenu(String nomeGusto) throws FrostlyException {

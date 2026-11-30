@@ -30,10 +30,20 @@ public final class OrdiniStaffView {
     private OrdiniStaffView() {
     }
 
+    /**
+     * Helper esclusivamente di presentazione (GUI JavaFX): distingue le righe
+     * segnaposto usate come intestazione visiva del giorno nella ListView dagli
+     * ordini reali. Non ha alcun significato di dominio ne' di persistenza.
+     */
     public static boolean isHeaderGiorno(OrdineBean item) {
         return item != null && item.getCodiceOrdine() != null
                 && item.getCodiceOrdine().startsWith(HEADER_PREFIX);
     }
+    /**
+     * Helper esclusivamente di presentazione: distingue le righe
+     * segnaposto usate come intestazione visiva del giorno nella ListView dagli
+     * ordini reali. Non ha alcun significato di dominio né di persistenza.
+     */
 
     public static OrdineBean creaHeaderGiorno(String etichetta) {
         OrdineBean header = new OrdineBean();

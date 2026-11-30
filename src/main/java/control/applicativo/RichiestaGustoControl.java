@@ -110,6 +110,12 @@ public class RichiestaGustoControl {
         return convertiInBean(richiesta);
     }
 
+    public RichiestaGustoBean approvaConRifornimentoUrgente(String codiceRichiesta, String nuovaDataStimata)
+            throws FrostlyException {
+        return approvaConRifornimentoUrgente(
+                codiceRichiesta, MagazzinoControl.QUANTITA_RIFORNIMENTO_URGENTE, nuovaDataStimata);
+    }
+
     public RichiestaGustoBean approvaConRifornimentoUrgente(String codiceRichiesta, double quantitaRifornimento,
                                                             String nuovaDataStimata) throws FrostlyException {
         RichiestaGustoPersonalizzato richiesta = trovaRichiestaEntity(codiceRichiesta);

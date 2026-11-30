@@ -2,6 +2,7 @@ package control.applicativo;
 
 import bean.GustoBean;
 import bean.IngredienteBean;
+import bean.RiepilogoMagazzinoBean;
 import dao.DAOFactory;
 import dao.GustoDAO;
 import dao.IngredienteDAO;
@@ -18,6 +19,8 @@ import model.Ingrediente;
  * e alla produzione di vaschette di gelato nel laboratorio.
  */
 public class MagazzinoControl {
+
+    public static final double QUANTITA_RIFORNIMENTO_URGENTE = 5.0;
 
     private final IngredienteDAO ingredienteDAO;
     private final GustoDAO gustoDAO;
@@ -47,6 +50,58 @@ public class MagazzinoControl {
                     ing.getCategoria()));
         }
         return risultato;
+    }
+
+    /**
+     * Interroga il DAO del magazzino, applica i filtri di dominio (categoria, scorte sotto soglia,
+     * esauriti, ricerca testuale) e restituisce tutto wrappato in una RiepilogoMagazzinoBean.
+     */
+    public RiepilogoMagazzinoBean ottieniRiepilogoMagazzino(String categoriaFiltro, String testoRicerca) {
+        List<IngredienteBean> tutti = visualizzaMagazzino();
+        List<IngredienteBean> filtrati = new ArrayList<>();
+        List<IngredienteBean> sottoSoglia = new ArrayList<>();
+        String query = testoRicerca != null ? testoRicerca.trim().toLowerCase() : "";
+
+        for (IngredienteBean ing : tutti) {
+            if (ing.isSottoSoglia()) {
+                sottoSoglia.add(ing);
+            }
+            if (corrispondeAlFiltro(ing, categoriaFiltro, query)) {
+                filtrati.add(ing);
+            }
+        }
+
+        RiepilogoMagazzinoBean riepilogo = new RiepilogoMagazzinoBean();
+        riepilogo.setIngredientiFiltrati(filtrati);
+        riepilogo.setIngredientiSottoSoglia(sottoSoglia);
+        riepilogo.setNumeroSottoSoglia(sottoSoglia.size());
+        return riepilogo;
+    }
+
+    private boolean corrispondeAlFiltro(IngredienteBean ing, String categoriaFiltro, String query) {
+        if ("DA_RIORDINARE".equals(categoriaFiltro)) {
+            if (!ing.isSottoSoglia()) {
+                return false;
+            }
+        } else if ("ESAURITI".equals(categoriaFiltro)) {
+            if (ing.getQuantitaDisponibile() > 0.0) {
+                return false;
+            }
+        } else if (categoriaFiltro != null
+                && !"Tutti".equalsIgnoreCase(categoriaFiltro)
+                && !ing.appartieneACategoria(categoriaFiltro)) {
+            return false;
+        }
+        if (!query.isEmpty()) {
+            String nome = ing.getNome() != null ? ing.getNome().toLowerCase() : "";
+            String cat = ing.getCategoria() != null ? ing.getCategoria().toLowerCase() : "";
+            return nome.contains(query) || cat.contains(query);
+        }
+        return true;
+    }
+
+    public void rifornisciUrgente(String nomeIngrediente) throws FrostlyException {
+        rifornisciIngredienteMagazzino(nomeIngrediente, QUANTITA_RIFORNIMENTO_URGENTE);
     }
 
     public GustoBean avviaProduzioneGusto(String nomeGusto, int numeroVaschette) throws FrostlyException {
@@ -117,7 +172,10 @@ public class MagazzinoControl {
             throw new DatiNonValidiException("La voce '" + nome + "' e' gia' presente a magazzino.");
         }
 
-        Ingrediente nuovo = new Ingrediente(nome, bean.getQuantitaDisponibile(), bean.getSogliaMinima(), unita, bean.getCategoria());
+        String categoria = (bean.getCategoria() != null && !bean.getCategoria().trim().isEmpty())
+                ? bean.getCategoria().trim()
+                : Ingrediente.inferisciCategoria(nome, unita);
+        Ingrediente nuovo = new Ingrediente(nome, bean.getQuantitaDisponibile(), bean.getSogliaMinima(), unita, categoria);
         ingredienteDAO.salvaNuovoIngrediente(nuovo);
     }
 

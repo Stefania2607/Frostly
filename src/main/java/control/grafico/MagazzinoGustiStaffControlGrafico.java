@@ -2,6 +2,7 @@ package control.grafico;
 
 import bean.IngredienteBean;
 import bean.RichiestaGustoBean;
+import bean.RiepilogoMagazzinoBean;
 import control.applicativo.MagazzinoControl;
 import control.applicativo.RichiestaGustoControl;
 import frostly.exception.FrostlyException;
@@ -41,7 +42,6 @@ public class MagazzinoGustiStaffControlGrafico {
     private TextField campoRicercaMagazzino;
     private String categoriaMagazzinoSelezionata = "Tutti";
     private String testoRicercaCorrente = "";
-    private final java.util.List<IngredienteBean> tuttiIngredientiCaricati = new java.util.ArrayList<>();
     private final BiConsumer<String, Boolean> notificaEsito;
     private final Runnable onAggiornaGlobale;
 
@@ -170,11 +170,10 @@ public class MagazzinoGustiStaffControlGrafico {
     }
 
     /**
-     * Aggiorna le liste di magazzino e richieste gusto e restituisce il numero di materie prime sotto soglia.
+     * Aggiorna le liste di magazzino e richieste gusto interpretando le Bean restituite
+     * dai controller applicativi e restituisce il numero di materie prime sotto soglia.
      */
     public int aggiornaMagazzinoERichieste() {
-        MagazzinoControl magCtrl = new MagazzinoControl();
-
         if (listaRichiesteGusto != null) {
             listaRichiesteGusto.getItems().clear();
             for (RichiestaGustoBean r : new RichiestaGustoControl().visualizzaTutteRichieste()) {
@@ -184,69 +183,40 @@ public class MagazzinoGustiStaffControlGrafico {
             }
         }
 
+        RiepilogoMagazzinoBean riepilogo = new MagazzinoControl()
+                .ottieniRiepilogoMagazzino(categoriaMagazzinoSelezionata, testoRicercaCorrente);
+        int sottoSoglia = riepilogo.getNumeroSottoSoglia();
+
         if (listaMagazzino != null) {
-            tuttiIngredientiCaricati.clear();
-            int sottoSoglia = 0;
-            for (IngredienteBean ing : magCtrl.visualizzaMagazzino()) {
-                tuttiIngredientiCaricati.add(ing);
-                if (ing.isSottoSoglia()) {
-                    sottoSoglia++;
-                }
-            }
+            listaMagazzino.getItems().setAll(riepilogo.getIngredientiFiltrati());
             if (lblRiepilogoMagazzino != null) {
                 lblRiepilogoMagazzino.setText(sottoSoglia == 0
                         ? "✅ Tutte le scorte sono sufficienti"
                         : "⚠️ " + sottoSoglia + " ingredienti sotto soglia: da riordinare");
             }
-            applicaFiltriMagazzino();
         }
 
-        int scorteUrgenti = 0;
         if (listaUrgenzeMagazzino != null) {
             listaUrgenzeMagazzino.getItems().clear();
-            for (IngredienteBean ing : magCtrl.visualizzaMagazzino()) {
-                if (ing.isSottoSoglia()) {
-                    scorteUrgenti++;
-                    listaUrgenzeMagazzino.getItems().add(ing.getNome() + " | Rimanenti: "
-                            + ing.getQuantitaDisponibile() + " " + ing.getUnitaMisura()
-                            + " (Min: " + ing.getSogliaMinima() + ")");
-                }
+            for (IngredienteBean ing : riepilogo.getIngredientiSottoSoglia()) {
+                listaUrgenzeMagazzino.getItems().add(ing.getNome() + " | Rimanenti: "
+                        + ing.getQuantitaDisponibile() + " " + ing.getUnitaMisura()
+                        + " (Min: " + ing.getSogliaMinima() + ")");
             }
-            if (scorteUrgenti == 0) {
+            if (sottoSoglia == 0) {
                 listaUrgenzeMagazzino.getItems().add("✅ Nessuna mancanza: materie prime ottimali");
             }
-        } else {
-            for (IngredienteBean ing : magCtrl.visualizzaMagazzino()) {
-                if (ing.isSottoSoglia()) {
-                    scorteUrgenti++;
-                }
-            }
         }
-        return scorteUrgenti;
+        return sottoSoglia;
     }
 
     private void applicaFiltriMagazzino() {
-        if (listaMagazzino == null) return;
-        listaMagazzino.getItems().clear();
-        for (IngredienteBean ing : tuttiIngredientiCaricati) {
-            if ("DA_RIORDINARE".equals(categoriaMagazzinoSelezionata)) {
-                if (!ing.isSottoSoglia()) continue;
-            } else if ("ESAURITI".equals(categoriaMagazzinoSelezionata)) {
-                if (ing.getQuantitaDisponibile() > 0.0) continue;
-            } else if (categoriaMagazzinoSelezionata != null
-                    && !"Tutti".equalsIgnoreCase(categoriaMagazzinoSelezionata)
-                    && !ing.appartieneACategoria(categoriaMagazzinoSelezionata)) {
-                continue;
-            }
-            if (testoRicercaCorrente != null && !testoRicercaCorrente.isEmpty()) {
-                String nome = ing.getNome() != null ? ing.getNome().toLowerCase() : "";
-                String cat = ing.getCategoria() != null ? ing.getCategoria().toLowerCase() : "";
-                if (!nome.contains(testoRicercaCorrente) && !cat.contains(testoRicercaCorrente)) {
-                    continue;
-                }
-            }
-            listaMagazzino.getItems().add(ing);
+        if (listaMagazzino == null) {
+            return;
         }
+        RiepilogoMagazzinoBean riepilogo = new MagazzinoControl()
+                .ottieniRiepilogoMagazzino(categoriaMagazzinoSelezionata, testoRicercaCorrente);
+        listaMagazzino.getItems().setAll(riepilogo.getIngredientiFiltrati());
     }
 
     public void registraRifornimentoManuale() {
@@ -266,10 +236,6 @@ public class MagazzinoGustiStaffControlGrafico {
                 qta = Double.parseDouble(qtaTesto.trim().replace(",", "."));
             } catch (NumberFormatException e) {
                 notificaEsito.accept("⚠️ Inserisci un valore numerico valido (es. 10.0).", true);
-                return;
-            }
-            if (qta <= 0) {
-                notificaEsito.accept("⚠️ La quantita' deve essere maggiore di zero.", true);
                 return;
             }
             new MagazzinoControl().rifornisciIngredienteMagazzino(nome.trim(), qta);
@@ -300,10 +266,6 @@ public class MagazzinoGustiStaffControlGrafico {
                 qta = Double.parseDouble(qtaTesto.trim().replace(",", "."));
             } catch (NumberFormatException e) {
                 notificaEsito.accept("⚠️ Inserisci un valore numerico valido (es. 10.0).", true);
-                return;
-            }
-            if (qta <= 0) {
-                notificaEsito.accept("⚠️ La quantita' deve essere maggiore di zero.", true);
                 return;
             }
             new MagazzinoControl().scaricaIngredienteMagazzino(nome.trim(), qta);
@@ -374,7 +336,6 @@ public class MagazzinoGustiStaffControlGrafico {
             bean.setQuantitaDisponibile(qta);
             bean.setSogliaMinima(soglia);
             bean.setUnitaMisura(unita);
-            bean.setCategoria(MagazzinoControl.inferisciCategoriaIngrediente(nome.trim(), unita));
 
             new MagazzinoControl().aggiungiNuovoIngrediente(bean);
 
@@ -426,8 +387,8 @@ public class MagazzinoGustiStaffControlGrafico {
                 notificaEsito.accept("⚠️ Seleziona prima una materia prima sotto soglia dalla lista.", true);
                 return;
             }
-            new MagazzinoControl().rifornisciIngredienteMagazzino(nome.trim(), 5.0);
-            notificaEsito.accept("⚡ Scorte rifornite con successo (+5 Kg/L) per: " + nome.trim(), false);
+            new MagazzinoControl().rifornisciUrgente(nome.trim());
+            notificaEsito.accept("⚡ Scorte rifornite con successo (rifornimento urgente) per: " + nome.trim(), false);
             onAggiornaGlobale.run();
         } catch (FrostlyException e) {
             notificaEsito.accept("⚠️ " + e.getMessage(), true);
@@ -448,8 +409,8 @@ public class MagazzinoGustiStaffControlGrafico {
     public void rifornisciEAprovaGusto() {
         try {
             new RichiestaGustoControl().approvaConRifornimentoUrgente(
-                    campoCodRichiesta.getText(), 5.0, campoRispostaGusto.getText());
-            notificaEsito.accept("✅ Rifornimento urgente (+5 Kg) effettuato e gusto approvato!", false);
+                    campoCodRichiesta.getText(), campoRispostaGusto.getText());
+            notificaEsito.accept("✅ Rifornimento urgente effettuato e gusto approvato!", false);
             onAggiornaGlobale.run();
         } catch (FrostlyException e) {
             notificaEsito.accept("⚠️ " + e.getMessage(), true);

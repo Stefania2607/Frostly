@@ -172,17 +172,7 @@ public class OrdineBean {
     }
 
     public static String pulisciDescrizione(String raw) {
-        if (raw == null || raw.trim().isEmpty()) return raw;
-        String[] pezzi = raw.split(" \\| ");
-        StringBuilder sb = new StringBuilder();
-        for (String p : pezzi) {
-            String pTrim = p.trim();
-            if (pTrim.isEmpty()) continue;
-            String pClean = pTrim.replaceFirst("^[Vv]aschetta #\\d+:\\s*", "");
-            if (sb.length() > 0) sb.append(" | ");
-            sb.append(pClean);
-        }
-        return sb.toString();
+        return model.OrdineCliente.pulisciDescrizione(raw);
     }
 
     public double getPrezzoTotale() {

@@ -1,11 +1,11 @@
 package control.grafico;
 
 import bean.OrdineBean;
+import bean.RiepilogoOrdiniStaffBean;
 import control.applicativo.OrdiniControl;
 import frostly.exception.FrostlyException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -13,8 +13,6 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.BiConsumer;
 import java.util.function.IntConsumer;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import javafx.animation.Animation;
 import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
@@ -39,13 +37,11 @@ public class OrdiniStaffControlGrafico {
     private final BiConsumer<String, Boolean> notificaEsito;
     private final Runnable onAggiornaGlobale;
 
-    private static final Pattern PATTERN_TRX_DATA = Pattern.compile("TRX-(\\d{8})-");
-    private static final Pattern PATTERN_DATA_IT = Pattern.compile("(\\d{2}/\\d{2}/\\d{4})");
     private static final DateTimeFormatter FMT_BREVE = DateTimeFormatter.ofPattern("d MMMM", Locale.ITALIAN);
 
     private int conteggioOrdiniInAttesaPrecedente = 0;
     private String ultimaFirmaFasi = "";
-    private final Map<LocalDate, List<OrdineBean>> storicoOrdiniPerGiorno = new TreeMap<>(Comparator.reverseOrder());
+    private Map<LocalDate, List<OrdineBean>> storicoOrdiniPerGiorno = new TreeMap<>(Comparator.reverseOrder());
 
     public OrdiniStaffControlGrafico(ListView<OrdineBean> listaOrdiniStaff,
                                      Label lblConteggioOrdiniStaff,
@@ -69,12 +65,7 @@ public class OrdiniStaffControlGrafico {
         Timeline timeline = new Timeline(
                 new KeyFrame(Duration.seconds(3), e -> {
                     try {
-                        int attuali = 0;
-                        for (OrdineBean ob : new OrdiniControl().visualizzaTuttiOrdini()) {
-                            if ("IN_ATTESA".equalsIgnoreCase(ob.getStato())) {
-                                attuali++;
-                            }
-                        }
+                        int attuali = new OrdiniControl().contaOrdiniInAttesa();
                         if (attuali > conteggioOrdiniInAttesaPrecedente) {
                             conteggioOrdiniInAttesaPrecedente = attuali;
                             onNuovoOrdineRilevato.accept(attuali);
@@ -105,52 +96,21 @@ public class OrdiniStaffControlGrafico {
     }
 
     /**
-     * Aggiorna la lista ordini staff e la tendina urgenze e restituisce il conteggio ordini in attesa.
+     * Aggiorna la lista ordini staff e la tendina urgenze interpretando la RiepilogoOrdiniStaffBean
+     * restituita da OrdiniControl e restituisce il conteggio ordini in attesa.
      */
     public int aggiornaOrdiniStaff() {
-        OrdiniControl ordiniCtrl = new OrdiniControl();
-        List<OrdineBean> tuttiOrdini = ordiniCtrl.visualizzaTuttiOrdini();
-
-        // Ordinamento ordini:
-        // 1. Ordini nuovi in attesa ("IN_ATTESA") prioritari in cima alla lista
-        // 2. Ordinamento temporale dal più recente al meno recente (es. ORD-05 prima di ORD-01)
-        List<OrdineBean> listaOrdinata = new java.util.ArrayList<>(tuttiOrdini);
-        listaOrdinata.sort((o1, o2) -> {
-            boolean a1 = "IN_ATTESA".equalsIgnoreCase(o1.getStato());
-            boolean a2 = "IN_ATTESA".equalsIgnoreCase(o2.getStato());
-            if (a1 && !a2) return -1;
-            if (!a1 && a2) return 1;
-            String c1 = o1.getCodiceOrdine() != null ? o1.getCodiceOrdine() : "";
-            String c2 = o2.getCodiceOrdine() != null ? o2.getCodiceOrdine() : "";
-            return c2.compareToIgnoreCase(c1);
-        });
-
-        int ordiniInAttesa = 0;
-        for (OrdineBean ob : listaOrdinata) {
-            if ("IN_ATTESA".equalsIgnoreCase(ob.getStato())) {
-                ordiniInAttesa++;
-            }
-        }
-
-        LocalDate oggi = LocalDate.now();
-        List<OrdineBean> ordiniOggi = new ArrayList<>();
-        storicoOrdiniPerGiorno.clear();
-
-        for (OrdineBean ob : listaOrdinata) {
-            LocalDate dataOrd = estraiDataOrdine(ob);
-            if (dataOrd.equals(oggi) || dataOrd.isAfter(oggi)) {
-                ordiniOggi.add(ob);
-            } else {
-                storicoOrdiniPerGiorno.computeIfAbsent(dataOrd, k -> new ArrayList<>()).add(ob);
-            }
-        }
+        RiepilogoOrdiniStaffBean riepilogo = new OrdiniControl().ottieniRiepilogoOrdiniStaff();
+        int ordiniInAttesa = riepilogo.getNumeroInAttesa();
+        List<OrdineBean> ordiniOggi = riepilogo.getOrdiniOggi();
+        storicoOrdiniPerGiorno = riepilogo.getStoricoPerGiorno();
 
         if (listaOrdiniStaff != null) {
             listaOrdiniStaff.getItems().clear();
-            aggiungiGruppoGiorno(ordiniOggi, "📅 Oggi — " + oggi.format(FMT_BREVE));
+            aggiungiGruppoGiorno(ordiniOggi, "📅 Oggi — " + LocalDate.now().format(FMT_BREVE));
 
             if (lblConteggioOrdiniStaff != null) {
-                int archiviati = storicoOrdiniPerGiorno.values().stream().mapToInt(List::size).sum();
+                int archiviati = riepilogo.getNumeroArchiviati();
                 String extraArch = archiviati > 0 ? (" • " + archiviati + " in storico") : "";
                 lblConteggioOrdiniStaff.setText(ordiniInAttesa > 0
                         ? "🚨 " + ordiniInAttesa + " nuovi in attesa" + extraArch
@@ -160,10 +120,8 @@ public class OrdiniStaffControlGrafico {
 
         if (listaOrdiniUrgentiTendina != null) {
             listaOrdiniUrgentiTendina.getItems().clear();
-            for (OrdineBean ob : listaOrdinata) {
-                if ("IN_ATTESA".equalsIgnoreCase(ob.getStato())) {
-                    listaOrdiniUrgentiTendina.getItems().add(formattaRigaOrdineTendina(ob));
-                }
+            for (OrdineBean ob : riepilogo.getOrdiniInAttesa()) {
+                listaOrdiniUrgentiTendina.getItems().add(formattaRigaOrdineTendina(ob));
             }
             if (listaOrdiniUrgentiTendina.getItems().isEmpty()) {
                 listaOrdiniUrgentiTendina.getItems().add("✅ Nessun ordine in attesa al momento");
@@ -207,30 +165,6 @@ public class OrdiniStaffControlGrafico {
         String suffix = ordini.size() == 1 ? " (1 ordine)" : (" (" + ordini.size() + " ordini)");
         listaOrdiniStaff.getItems().add(OrdiniStaffView.creaHeaderGiorno(titoloGiorno + suffix));
         listaOrdiniStaff.getItems().addAll(ordini);
-    }
-
-    private LocalDate estraiDataOrdine(OrdineBean ob) {
-        String raw = ob.getDataRitiro() != null ? ob.getDataRitiro() : "";
-        Matcher mTrx = PATTERN_TRX_DATA.matcher(raw);
-        if (mTrx.find()) {
-            try {
-                return LocalDate.parse(mTrx.group(1), DateTimeFormatter.BASIC_ISO_DATE);
-            } catch (Exception ignored) {
-                // Fallback ai formati successivi
-            }
-        }
-        Matcher mIt = PATTERN_DATA_IT.matcher(raw);
-        if (mIt.find()) {
-            try {
-                return LocalDate.parse(mIt.group(1), DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-            } catch (Exception ignored) {
-                // Fallback a oggi
-            }
-        }
-        if (raw.toLowerCase().contains("ieri")) {
-            return LocalDate.now().minusDays(1);
-        }
-        return LocalDate.now();
     }
 
     public void apriStoricoOrdini() {
