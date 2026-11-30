@@ -32,6 +32,9 @@ public class ConnectionManager {
     }
 
     public Connection getConnection() throws FrostlyException {
+        if (util.SessionManager.getInstance().getModalita() == util.ModalitaEsecuzione.DEMO) {
+            throw new FrostlyException("Accesso al database non consentito in modalita' DEMO.");
+        }
         try {
             if (this.connection == null || this.connection.isClosed()) {
                 apriConnessione();

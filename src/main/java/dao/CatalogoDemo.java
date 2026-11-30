@@ -1,18 +1,13 @@
 package dao;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Singola sorgente di verita' (Single Source of Truth) per il catalogo prodotti demo di Frostly.
- * Utilizzato sia per il popolamento iniziale del database relazionale (MySQL)
- * sia per l'inizializzazione dell'archivio in-memory (DEMO), eliminando ogni duplicazione.
+ * Catalogo prodotti in-memory per la modalita' DEMO di Frostly.
+ * Non contiene alcuna logica SQL o accesso al database: in modalita' DEMO
+ * tutti i dati restano esclusivamente in memoria centrale (ArchivioMemoria).
  */
 public final class CatalogoDemo {
 
@@ -202,55 +197,5 @@ public final class CatalogoDemo {
         lista.add(new ProdottoDemo("Te Rooibos Vaniglia e Mandorla", "Infuso rosso sudafricano privo di teina con bacche di vaniglia Bourbon e petali di fiori", "Frutta a guscio", 3.0, "Tisane", "Infusi & Frutta", ""));
 
         return lista;
-    }
-
-    /**
-     * Inserisce o aggiorna i prodotti demo all'interno della tabella menu_gusti del DBMS.
-     */
-    public static void popolaTabellaMenuGusti(Connection conn, Statement stmt) throws SQLException {
-        stmt.executeUpdate("DELETE FROM menu_gusti WHERE categoria = 'Crepes' AND sottocategoria = 'Topping'");
-        stmt.executeUpdate("DELETE FROM menu_gusti WHERE nome_gusto IN ('Crepe Marmellata di Visciole', 'Crepe Marmellata di Albicocca')");
-
-        String checkSql = "SELECT COUNT(*) FROM menu_gusti WHERE nome_gusto = ?";
-        String insertSql = "INSERT INTO menu_gusti (nome_gusto, descrizione, allergeni, prezzo_al_kg, disponibile, categoria, sottocategoria, immagine_url) "
-                + "VALUES (?, ?, ?, ?, 1, ?, ?, ?)";
-        String updateFotoSql = "UPDATE menu_gusti SET immagine_url = ? WHERE nome_gusto = ? AND (immagine_url IS NULL OR immagine_url = '')";
-        String updateSottoSql = "UPDATE menu_gusti SET sottocategoria = ? WHERE nome_gusto = ?";
-
-        try (PreparedStatement psCheck = conn.prepareStatement(checkSql);
-             PreparedStatement psIns = conn.prepareStatement(insertSql);
-             PreparedStatement psFoto = conn.prepareStatement(updateFotoSql);
-             PreparedStatement psSotto = conn.prepareStatement(updateSottoSql)) {
-
-            for (ProdottoDemo p : PRODOTTI) {
-                psCheck.setString(1, p.nome());
-                boolean esiste = false;
-                try (ResultSet rs = psCheck.executeQuery()) {
-                    if (rs.next() && rs.getInt(1) > 0) {
-                        esiste = true;
-                    }
-                }
-                if (esiste) {
-                    psSotto.setString(1, p.sottocategoria());
-                    psSotto.setString(2, p.nome());
-                    psSotto.executeUpdate();
-
-                    if (p.immagineUrl() != null && !p.immagineUrl().isEmpty()) {
-                        psFoto.setString(1, p.immagineUrl());
-                        psFoto.setString(2, p.nome());
-                        psFoto.executeUpdate();
-                    }
-                } else {
-                    psIns.setString(1, p.nome());
-                    psIns.setString(2, p.descrizione());
-                    psIns.setString(3, p.allergeni());
-                    psIns.setDouble(4, p.prezzo());
-                    psIns.setString(5, p.categoria());
-                    psIns.setString(6, p.sottocategoria());
-                    psIns.setString(7, p.immagineUrl() == null ? "" : p.immagineUrl());
-                    psIns.executeUpdate();
-                }
-            }
-        }
     }
 }

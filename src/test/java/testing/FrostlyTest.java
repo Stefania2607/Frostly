@@ -932,4 +932,10 @@ class FrostlyTest {
         subject.rifiuta("Test dopo detach");
         assertEquals(2, notificheRicevute[0]);
     }
+
+    @Test
+    void testModalitaDemoNonApreDatabase() {
+        SessionManager.getInstance().setModalita(util.ModalitaEsecuzione.DEMO);
+        assertThrows(FrostlyException.class, () -> dao.ConnectionManager.getInstance().getConnection());
+    }
 }
