@@ -9,8 +9,9 @@ import java.util.regex.Pattern;
  */
 public class LoginBean {
 
-    private static final Pattern EMAIL_PATTERN =
-            Pattern.compile("^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}$");
+    private static final Pattern LOCAL_PART_PATTERN = Pattern.compile("^[A-Za-z0-9._%+-]+$");
+    private static final Pattern DOMAIN_LABEL_PATTERN = Pattern.compile("^[A-Za-z0-9-]+$");
+    private static final Pattern TLD_PATTERN = Pattern.compile("^[A-Za-z]{2,}$");
 
     private String nome;
     private String cognome;
@@ -68,10 +69,30 @@ public class LoginBean {
         if (email == null || email.isEmpty() || email.length() > 254) {
             return false;
         }
-        if (email.startsWith(".") || email.contains("..") || email.contains(".@") || email.contains("@.")) {
+        int atIdx = email.indexOf('@');
+        if (atIdx <= 0 || atIdx != email.lastIndexOf('@') || atIdx == email.length() - 1) {
             return false;
         }
-        return EMAIL_PATTERN.matcher(email).matches();
+        String local = email.substring(0, atIdx);
+        String domain = email.substring(atIdx + 1);
+        if (local.startsWith(".") || local.endsWith(".") || local.contains("..")
+                || !LOCAL_PART_PATTERN.matcher(local).matches()) {
+            return false;
+        }
+        if (domain.startsWith(".") || domain.endsWith(".") || domain.contains("..")) {
+            return false;
+        }
+        String[] labels = domain.split("\\.");
+        if (labels.length < 2) {
+            return false;
+        }
+        for (String label : labels) {
+            if (label.isEmpty() || label.startsWith("-") || label.endsWith("-")
+                    || !DOMAIN_LABEL_PATTERN.matcher(label).matches()) {
+                return false;
+            }
+        }
+        return TLD_PATTERN.matcher(labels[labels.length - 1]).matches();
     }
 
     public String getPassword() {

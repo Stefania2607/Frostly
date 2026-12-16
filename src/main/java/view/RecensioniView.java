@@ -78,9 +78,25 @@ public final class RecensioniView {
     }
 
     private static String risolviUriImmagine(String p) {
-        if (p.startsWith("http://") || p.startsWith("https://") || p.startsWith("file:")) {
+        if (p.startsWith("http://") || p.startsWith("https://")) {
             return p;
         }
+        if (p.startsWith("file:")) {
+            try {
+                File fUri = new File(new java.net.URI(p));
+                if (fUri.exists() && fUri.isFile()) {
+                    return p;
+                }
+                String fallback = "immagini_menu/" + fUri.getName();
+                return risolviPercorsoRelativo(fallback);
+            } catch (Exception ignored) {
+                return p;
+            }
+        }
+        return risolviPercorsoRelativo(p);
+    }
+
+    private static String risolviPercorsoRelativo(String p) {
         File f = new File(p);
         if (f.exists() && f.isFile()) {
             return f.toURI().toString();
