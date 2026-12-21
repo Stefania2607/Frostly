@@ -19,11 +19,10 @@ import model.Turno;
 public interface TurnoDAO {
 
     void salvaTurno(Turno turno) throws FrostlyException;
-
     List<Turno> caricaTuttiTurni() throws FrostlyException;
 
     default void eliminaTurno(String codiceTurno) throws FrostlyException {
-        // Default vuoto per retrocompatibilita'
+
     }
 
     /**
@@ -54,6 +53,5 @@ public interface TurnoDAO {
     }
 
     default void salvaFabbisogni(Map<String, FabbisognoTurno> fabbisogni) throws FrostlyException {
-        // Default no-op per retrocompatibilita'
     }
 }

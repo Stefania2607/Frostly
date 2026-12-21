@@ -1,37 +1,44 @@
 package dao;
 
-import frostly.exception.FrostlyException;
 import java.util.List;
+import java.util.Map;
+import model.FabbisognoTurno;
 import model.Turno;
 
 /**
- * Implementazione IN-MEMORY di TurnoDAO per la modalita' DEMO.
- * Nessun dato viene salvato su database o file system.
+ * ConcreteProduct del Factory Method GoF.
+ * Gestisce i turni in memoria nella modalita' DEMO.
  */
 public class TurnoDAOMemory implements TurnoDAO {
 
-    @Override
-    public void salvaTurno(Turno turno) throws FrostlyException {
-        ArchivioMemoria.getDemoInstance().salvaTurno(turno);
+    private final ArchivioMemoria archivio;
+
+    public TurnoDAOMemory() {
+        this.archivio = ArchivioMemoria.getDemoInstance();
     }
 
     @Override
-    public List<Turno> caricaTuttiTurni() throws FrostlyException {
-        return ArchivioMemoria.getDemoInstance().getTurni();
+    public void salvaTurno(Turno turno) {
+        archivio.salvaTurno(turno);
     }
 
     @Override
-    public void eliminaTurno(String codiceTurno) throws FrostlyException {
-        ArchivioMemoria.getDemoInstance().eliminaTurno(codiceTurno);
+    public List<Turno> caricaTuttiTurni() {
+        return archivio.getTurni();
     }
 
     @Override
-    public java.util.Map<String, model.FabbisognoTurno> caricaFabbisogni() {
-        return ArchivioMemoria.getDemoInstance().getFabbisogniTurni();
+    public void eliminaTurno(String codiceTurno) {
+        archivio.eliminaTurno(codiceTurno);
     }
 
     @Override
-    public void salvaFabbisogni(java.util.Map<String, model.FabbisognoTurno> fabbisogni) {
-        ArchivioMemoria.getDemoInstance().salvaFabbisogniTurni(fabbisogni);
+    public Map<String, FabbisognoTurno> caricaFabbisogni() {
+        return archivio.getFabbisogniTurni();
+    }
+
+    @Override
+    public void salvaFabbisogni(Map<String, FabbisognoTurno> fabbisogni) {
+        archivio.salvaFabbisogniTurni(fabbisogni);
     }
 }
