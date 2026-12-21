@@ -83,20 +83,32 @@ public class IngredienteDAODbms implements IngredienteDAO {
             try (PreparedStatement stmt = conn.prepareStatement(sql);
                  ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
-                    String cat = null;
-                    try {
-                        cat = rs.getString("categoria");
-                    } catch (SQLException ignored) {
+                    String nome = rs.getString("nome");
+                    double quantita = rs.getDouble("quantita_disponibile");
+                    double sogliaMin = rs.getDouble("soglia_minima");
+                    String unita = rs.getString("unita_misura");
+                    String cat = leggiCategoria(rs);
+
+                    Ingrediente esistente = cache.trovaIngredientePerNome(nome);
+                    if (esistente != null) {
+                        esistente.setQuantitaDisponibile(quantita);
+                        if (cat != null && !cat.trim().isEmpty()) {
+                            esistente.setCategoria(cat.trim());
+                        }
+                    } else {
+                        cache.aggiornaIngrediente(new Ingrediente(nome, quantita, sogliaMin, unita, cat));
                     }
-                    cache.sincronizzaIngredienteDaDb(
-                            rs.getString("nome"),
-                            rs.getDouble("quantita_disponibile"),
-                            rs.getDouble("soglia_minima"),
-                            rs.getString("unita_misura"),
-                            cat);
                 }
             }
         } catch (FrostlyException | SQLException ignored) {
+        }
+    }
+
+    private String leggiCategoria(ResultSet rs) {
+        try {
+            return rs.getString("categoria");
+        } catch (SQLException ignored) {
+            return null;
         }
     }
 }

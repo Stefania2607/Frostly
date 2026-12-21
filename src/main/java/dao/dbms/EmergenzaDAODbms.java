@@ -9,8 +9,10 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
+import model.Dipendente;
 import model.Emergenza;
 import model.RichiestaIndisponibilita;
+import model.Turno;
 
 /**
  * Implementazione DBMS di EmergenzaDAO.
@@ -117,17 +119,40 @@ public class EmergenzaDAODbms implements EmergenzaDAO {
             try (PreparedStatement stmt = conn.prepareStatement(sql);
                  ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
-                    cache.sincronizzaEmergenzaDaDb(
-                            rs.getString("codice_emergenza"),
-                            rs.getString("codice_turno"),
-                            rs.getString("email_richiedente"),
-                            rs.getString("email_sostituto"),
-                            rs.getString("motivazione"),
-                            rs.getString("stato"),
-                            rs.getString("nota_risposta"));
+                    String codEm = rs.getString("codice_emergenza");
+                    String codTurno = rs.getString("codice_turno");
+                    String emailRich = rs.getString("email_richiedente");
+                    String emailSost = rs.getString("email_sostituto");
+                    String motivo = rs.getString("motivazione");
+                    String stato = rs.getString("stato");
+                    String nota = rs.getString("nota_risposta");
+
+                    Emergenza em = cache.trovaEmergenzaPerCodice(codEm);
+                    if (em == null) {
+                        Turno turno = cache.trovaTurnoPerCodice(codTurno);
+                        Dipendente rich = cache.trovaDipendentePerEmail(emailRich);
+                        if (turno != null && rich != null) {
+                            em = new Emergenza(codEm, turno, rich, motivo);
+                        }
+                    }
+                    if (em != null) {
+                        applicaStatoEmergenza(em, stato, emailSost, nota);
+                        cache.salvaEmergenza(em);
+                    }
                 }
             }
         } catch (FrostlyException | SQLException ignored) {
+        }
+    }
+
+    private void applicaStatoEmergenza(Emergenza em, String stato, String emailSost, String nota) {
+        if ("APPROVATA".equalsIgnoreCase(stato)) {
+            Dipendente sost = cache.trovaDipendentePerEmail(emailSost);
+            if (sost != null) {
+                em.approvaConSostituto(sost, nota);
+            }
+        } else if ("RIFIUTATA".equalsIgnoreCase(stato)) {
+            em.rifiuta(nota);
         }
     }
 }

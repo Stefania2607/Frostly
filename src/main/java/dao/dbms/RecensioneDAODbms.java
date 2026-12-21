@@ -46,10 +46,7 @@ public class RecensioneDAODbms implements RecensioneDAO {
                         rs.getInt("mi_piace"),
                         rs.getString("foto_path"));
                 lista.add(r);
-                cache.sincronizzaRecensioneDaDb(
-                        r.getCodiceRecensione(), r.getAutoreEmail(), r.getAutoreNome(),
-                        r.getVotoStelle(), r.getTitolo(), r.getCommento(), r.getDataOra(),
-                        r.getRispostaMaestro(), r.getDataRisposta(), r.getMiPiace(), r.getFotoPath());
+                cache.salvaRecensioneDaDb(r);
             }
             return lista;
         } catch (SQLException e) {

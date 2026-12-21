@@ -10,6 +10,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
 import model.Gusto;
+import model.Ricetta;
 
 /**
  * Implementazione DBMS di GustoDAO.
@@ -75,15 +76,30 @@ public class GustoDAODbms implements GustoDAO {
             try (PreparedStatement stmt = conn.prepareStatement(query);
                  ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
-                    cache.sincronizzaGustoDaDb(
-                            rs.getString("nome_gusto"),
-                            rs.getString("descrizione"),
-                            rs.getString("allergeni"),
-                            rs.getDouble("prezzo_al_kg"),
-                            rs.getBoolean("disponibile"),
-                            rs.getString("categoria"),
-                            rs.getString("sottocategoria"),
-                            rs.getString("immagine_url"));
+                    String nome = rs.getString("nome_gusto");
+                    String descrizione = rs.getString("descrizione");
+                    String allergeni = rs.getString("allergeni");
+                    double prezzo = rs.getDouble("prezzo_al_kg");
+                    boolean disponibile = rs.getBoolean("disponibile");
+                    String categoria = rs.getString("categoria");
+                    String sottocategoria = rs.getString("sottocategoria");
+                    String immagineUrl = rs.getString("immagine_url");
+
+                    Gusto g = cache.trovaGustoPerNome(nome);
+                    if (g == null) {
+                        Ricetta ricBase = new Ricetta(
+                                "Ricetta Artigianale " + nome, "Mantecazione tradizionale di laboratorio");
+                        g = new Gusto(nome, descrizione, allergeni, prezzo, ricBase);
+                    } else {
+                        g.setDescrizione(descrizione);
+                        g.setAllergeni(allergeni);
+                        g.setPrezzoAlKg(prezzo);
+                    }
+                    g.setDisponibileOggi(disponibile);
+                    g.setCategoria(categoria);
+                    g.setSottocategoria(sottocategoria);
+                    g.setImmagineUrl(immagineUrl);
+                    cache.salvaGustoMenu(g);
                 }
             }
         } catch (FrostlyException | SQLException ignored) {

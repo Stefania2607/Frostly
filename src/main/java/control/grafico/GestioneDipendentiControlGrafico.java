@@ -1,9 +1,11 @@
 package control.grafico;
 
+import bean.ConfigurazioneNuovoDipendenteBean;
+import bean.DipendenteBean;
 import bean.LoginBean;
 import bean.TurnoBean;
+import control.applicativo.GestioneDipendentiControl;
 import control.applicativo.GestioneTurniEmergenzeControl;
-import control.applicativo.LoginControl;
 import frostly.exception.FrostlyException;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -16,8 +18,6 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
 import javafx.stage.Window;
-import bean.ConfigurazioneNuovoDipendenteBean;
-import bean.DipendenteBean;
 import view.DisponibilitaStaffView;
 import view.GestioneDipendentiView;
 
@@ -178,17 +178,21 @@ public class GestioneDipendentiControlGrafico {
     }
 
     public void apriConfigurazioneDipendentePerEmail(String email) {
-        LoginControl loginCtrl = new LoginControl();
-        DipendenteBean dip = loginCtrl.trovaDipendenteBeanPerEmail(email);
+        GestioneDipendentiControl dipendentiCtrl = new GestioneDipendentiControl();
+        DipendenteBean dip = dipendentiCtrl.trovaDipendenteBeanPerEmail(email);
         if (dip == null) {
             onEsito.accept("⚠️ Dipendente non trovato: " + email, true);
             return;
         }
         DisponibilitaStaffView.apriDialogConfiguraDipendente(getOwnerWindow(), dip, (nuovaOre, nuovaDisp) -> {
             try {
-                loginCtrl.aggiornaConfigurazioneDipendente(
-                        email, nuovaOre, nuovaDisp, dip.getMansioni(), dip.isAttivo(), dip.getMaxTurniSettimanali());
-                String infoMax = dip.hasLimiteMaxTurni() ? (" • Max turni: " + dip.getMaxTurniSettimanali()) : "";
+                dip.setConfigurazioneOre(nuovaOre);
+                dip.setDisponibilita(nuovaDisp);
+                dipendentiCtrl.aggiornaProfiloDipendente(dip);
+                String infoMax = "";
+                if (dip.hasLimiteMaxTurni()) {
+                    infoMax = " • Max turni: " + dip.getMaxTurniSettimanali();
+                }
                 onEsito.accept("✅ Profilo aggiornato per " + dip.getNome() + " " + dip.getCognome()
                         + " (" + nuovaOre.getEtichettaObiettivo() + infoMax + ").", false);
                 aggiornaDipendenti();
@@ -202,7 +206,7 @@ public class GestioneDipendentiControlGrafico {
     public void generaPasswordSicura() {
         TextField target = formModerno != null ? formModerno.campoPassword : campoPasswordNuovoDip;
         if (target == null) return;
-        target.setText(new LoginControl().generaPasswordSicura());
+        target.setText(new GestioneDipendentiControl().generaPasswordSicura());
     }
 
     public void creaDipendente() {
@@ -240,7 +244,7 @@ public class GestioneDipendentiControlGrafico {
             }
             cfgBean.setDisponibilitaSerializzata(disponibilitaNuovoDipendenteSerializzata);
 
-            LoginBean creato = new LoginControl().creaProfiloDipendente(nuovo, cfgBean);
+            LoginBean creato = new GestioneDipendentiControl().creaProfiloDipendente(nuovo, cfgBean);
             Integer maxTurni = cfgBean.getMaxTurniSettimanali();
             String infoMax = maxTurni != null ? (" • Max turni: " + maxTurni) : "";
             onEsito.accept("✅ Profilo dipendente creato per " + creato.getNomeCompleto()
@@ -259,7 +263,7 @@ public class GestioneDipendentiControlGrafico {
             onEsito.accept("⚠️ Seleziona prima un dipendente dalla tabella sotto per eliminarlo o disattivarlo.", true);
             return;
         }
-        DipendenteBean target = new LoginControl().trovaDipendenteBeanPerEmail(email.trim());
+        DipendenteBean target = new GestioneDipendentiControl().trovaDipendenteBeanPerEmail(email.trim());
         if (target == null) {
             onEsito.accept("⚠️ Dipendente non trovato: " + email.trim(), true);
             return;
@@ -276,13 +280,13 @@ public class GestioneDipendentiControlGrafico {
                     GestioneDipendentiView.mostraDialogRimozioneDipendente(getOwnerWindow(), dip, nTurni);
 
             if (scelta == GestioneDipendentiView.SceltaRimozione.DISATTIVA) {
-                new LoginControl().impostaStatoAttivoDipendente(dip.getEmail(), false);
+                new GestioneDipendentiControl().impostaStatoAttivoDipendente(dip.getEmail(), false);
                 onEsito.accept("⏸ Account di " + dip.getNome() + " " + dip.getCognome()
                         + " disattivato in sicurezza (storico turni preservato).", false);
                 aggiornaDipendenti();
                 onRichiediAggiornamento.run();
             } else if (scelta == GestioneDipendentiView.SceltaRimozione.ELIMINA) {
-                new LoginControl().eliminaProfiloDipendente(dip.getEmail());
+                new GestioneDipendentiControl().eliminaProfiloDipendente(dip.getEmail());
                 if (formModerno != null) {
                     formModerno.setEmailSelezionata(null);
                 }
@@ -296,7 +300,7 @@ public class GestioneDipendentiControlGrafico {
 
     public void aggiornaDipendenti() {
         if (formModerno != null) {
-            List<DipendenteBean> tutti = new LoginControl().caricaTuttiDipendentiBean();
+            List<DipendenteBean> tutti = new GestioneDipendentiControl().caricaTuttiDipendentiBean();
             GestioneDipendentiView.popolaTabellaPersonale(
                     formModerno,
                     tutti,
@@ -304,7 +308,7 @@ public class GestioneDipendentiControlGrafico {
                     this::confermaEliminaODisattiva);
         }
         if (listaDipendentiStaff != null) {
-            listaDipendentiStaff.getItems().setAll(new LoginControl().elencoDipendenti());
+            listaDipendentiStaff.getItems().setAll(new GestioneDipendentiControl().elencoDipendenti());
         }
     }
 

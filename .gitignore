@@ -40,3 +40,6 @@ build/
 
 ### Credenziali locali database ###
 db.local.properties
+
+### Scontrini HTML generati localmente ###
+scontrini/

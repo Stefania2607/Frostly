@@ -4,7 +4,8 @@ import bean.IngredienteBean;
 import bean.NotificaBean;
 import bean.OrdineBean;
 import control.applicativo.GestioneTurniEmergenzeControl;
-import control.applicativo.LoginControl;
+import control.applicativo.NotificaControl;
+import frostly.exception.FrostlyException;
 import java.util.ArrayList;
 import java.util.List;
 import javafx.fxml.FXML;
@@ -362,11 +363,17 @@ public class TurniControlGrafico {
     }
 
     private void eliminaNotifica(NotificaBean notifica) {
-        if (notifica == null) return;
+        if (notifica == null) {
+            return;
+        }
         String emailUtente = SessionManager.getInstance().getEmailUtenteLoggato();
-        new LoginControl().eliminaNotificaUtente(emailUtente, notifica);
-        aggiornaListe();
-        mostraEsito("✓ Avviso rimosso dal registro cronologico.", false);
+        try {
+            new NotificaControl().eliminaNotificaUtente(emailUtente, notifica);
+            aggiornaListe();
+            mostraEsito("✓ Avviso rimosso dal registro cronologico.", false);
+        } catch (FrostlyException e) {
+            mostraEsito(e.getMessage(), true);
+        }
     }
 
     @FXML
@@ -451,7 +458,14 @@ public class TurniControlGrafico {
         }
         aggiornaChatMaestro();
 
-        List<NotificaBean> listaN = new LoginControl().recuperaNotificheUtente(emailUtente);
+        List<NotificaBean> listaN = new ArrayList<>();
+        if (emailUtente != null && !emailUtente.trim().isEmpty()) {
+            try {
+                listaN = new NotificaControl().recuperaNotificheUtente(emailUtente);
+            } catch (FrostlyException e) {
+                mostraEsito(e.getMessage(), true);
+            }
+        }
         List<NotificaBean> listaNOrdinata = new ArrayList<>(listaN);
         listaNOrdinata.sort((a, b) -> {
             boolean aOggi = a.getTimestamp() != null && a.getTimestamp().toLowerCase().contains("oggi");

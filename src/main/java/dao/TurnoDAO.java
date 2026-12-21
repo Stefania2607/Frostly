@@ -10,7 +10,8 @@ import model.Turno;
 
 /**
  * Interfaccia DAO dedicata esclusivamente all'Entity Turno.
- * Implementata in 3 versioni:
+ * Ruolo nel pattern GoF Factory Method: Product.
+ * Implementata in 3 versioni (ConcreteProduct):
  * - TurnoDAOMemory (per la modalita' DEMO In-Memory)
  * - TurnoDAODbms (per la modalita' FULL su Database MySQL JDBC)
  * - TurnoDAOFileSystem (per la modalita' FULL su File System CSV)

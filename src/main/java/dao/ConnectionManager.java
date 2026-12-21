@@ -13,7 +13,6 @@ import java.util.Properties;
 
 /**
  * Gestore della connessione JDBC verso MySQL (Singleton).
- * La creazione e migrazione dello schema sono delegate a {@link SchemaDatabase}.
  */
 public class ConnectionManager {
 
@@ -23,7 +22,7 @@ public class ConnectionManager {
     private ConnectionManager() throws FrostlyException {
         apriConnessione();
     }
-
+    //Singleton
     public static synchronized ConnectionManager getInstance() throws FrostlyException {
         if (instance == null) {
             instance = new ConnectionManager();
@@ -31,11 +30,14 @@ public class ConnectionManager {
         return instance;
     }
 
+
+    // Ogni volta che un DAODbms vuole fare una query su MySQL, chiama:
     public Connection getConnection() throws FrostlyException {
+        //Se sessionmanager è in modalità DEMO lancia FrostlyException
         if (util.SessionManager.getInstance().getModalita() == util.ModalitaEsecuzione.DEMO) {
             throw new FrostlyException("Accesso al database non consentito in modalita' DEMO.");
         }
-        try {
+        try {  //Se la connessione è null o si è chiusa, la riapre e poi la restituisce al DAO ConnectionManager
             if (this.connection == null || this.connection.isClosed()) {
                 apriConnessione();
             }
@@ -55,7 +57,6 @@ public class ConnectionManager {
             throw new FrostlyException("Impossibile leggere il file db.properties.", e);
         }
 
-        // Eventuali credenziali locali (non versionate) sovrascrivono db.properties
         Path localProps = Paths.get("db.local.properties");
         if (Files.exists(localProps)) {
             try (InputStream localIn = Files.newInputStream(localProps)) {
@@ -76,7 +77,7 @@ public class ConnectionManager {
             throw new FrostlyException("Configurazione database mancante: impostare 'db.url' in db.properties.");
         }
 
-        try {
+        try {  //Passo concreto per la connessione al DB
             this.connection = DriverManager.getConnection(url, user, pwd);
             SchemaDatabase.inizializzaSchemaEDati(this.connection);
         } catch (SQLException mysqlEx) {

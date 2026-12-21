@@ -3,6 +3,7 @@ package control.cli;
 import bean.LoginBean;
 import bean.NotificaBean;
 import control.applicativo.LoginControl;
+import control.applicativo.NotificaControl;
 import frostly.exception.FrostlyException;
 import java.util.List;
 import java.util.Scanner;
@@ -15,10 +16,12 @@ public class LoginControlCLI {
 
     private final Scanner scanner;
     private final LoginControl loginControl;
+    private final NotificaControl notificaControl;
 
     public LoginControlCLI(Scanner scanner) {
         this.scanner = scanner;
         this.loginControl = new LoginControl();
+        this.notificaControl = new NotificaControl();
     }
 
     public LoginBean eseguiLogin() {
@@ -59,9 +62,13 @@ public class LoginControlCLI {
     }
 
     public void mostraNotifiche(String email) {
-        List<NotificaBean> notifiche = loginControl.recuperaNotificheUtente(email);
-        for (NotificaBean n : notifiche) {
-            System.out.println(" * [" + n.getTimestamp() + "] " + n.getTitolo() + ": " + n.getMessaggio());
+        try {
+            List<NotificaBean> notifiche = notificaControl.recuperaNotificheUtente(email);
+            for (NotificaBean n : notifiche) {
+                System.out.println(" * [" + n.getTimestamp() + "] " + n.getTitolo() + ": " + n.getMessaggio());
+            }
+        } catch (FrostlyException e) {
+            System.out.println("[ERRORE NOTIFICHE] " + e.getMessage());
         }
     }
 }

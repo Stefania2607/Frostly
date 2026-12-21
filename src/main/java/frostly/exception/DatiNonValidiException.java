@@ -1,7 +1,7 @@
 package frostly.exception;
 
 /**
- * Eccezione sollevata quando i dati inseriti in un Bean non superano
+ * Eccezione quando i dati inseriti in un Bean non superano
  * la validazione sintattica.
  */
 public class DatiNonValidiException extends FrostlyException {

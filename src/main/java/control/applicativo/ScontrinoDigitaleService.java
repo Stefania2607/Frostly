@@ -1,134 +1,81 @@
 package control.applicativo;
 
 import bean.ScontrinoBean;
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.net.Inet4Address;
-import java.net.InetAddress;
-import java.net.InetSocketAddress;
-import java.net.NetworkInterface;
 import java.nio.charset.StandardCharsets;
-import java.util.Enumeration;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.Executors;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.Locale;
 import java.util.function.Function;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 /**
- * Servizio applicativo leggero (Singleton) che espone gli scontrini fiscali digitali su rete locale (HTTP).
+ * Servizio applicativo che prepara lo scontrino digitale al termine del pagamento:
+ * crea il testo leggibile per il QR Code offline e salva la ricevuta HTML su disco.
  */
-public final class ScontrinoDigitaleService {
+public class ScontrinoDigitaleService {
 
-    private static ScontrinoDigitaleService instance;
-
-    private final Map<String, ScontrinoBean> archivioScontrini = new ConcurrentHashMap<>();
-    private HttpServer server;
-    private int portaAttiva = -1;
-    private Function<ScontrinoBean, String> htmlRenderer;
-
-    private ScontrinoDigitaleService() {
-    }
-
-    public static synchronized ScontrinoDigitaleService getInstance() {
-        if (instance == null) {
-            instance = new ScontrinoDigitaleService();
-        }
-        return instance;
-    }
+    private static final Logger LOGGER = Logger.getLogger(ScontrinoDigitaleService.class.getName());
 
     /**
-     * Registra uno scontrino e restituisce l'URL raggiungibile dallo smartphone sulla stessa rete Wi-Fi.
+     * Genera il testo offline per il QR Code e salva lo scontrino HTML in {@code scontrini/}.
+     * Restituisce l'indirizzo del file locale creato (oppure {@code null} se non salvato).
      */
-    public synchronized String registraScontrino(ScontrinoBean scontrino, Function<ScontrinoBean, String> renderer) {
+    public String registraScontrino(ScontrinoBean scontrino, Function<ScontrinoBean, String> renderer) {
         if (scontrino == null) {
             return null;
         }
-        if (renderer != null) {
-            this.htmlRenderer = renderer;
-        }
-        avviaServerSeNecessario();
-        String chiave = (scontrino.getCodiceTransazione() != null && !scontrino.getCodiceTransazione().isBlank())
-                ? scontrino.getCodiceTransazione().trim()
-                : ("DOC-" + System.currentTimeMillis());
-        archivioScontrini.put(chiave, scontrino);
 
-        String host = rilevaIpLocaleLan();
-        String url = "http://" + host + ":" + portaAttiva + "/scontrino/" + chiave;
-        scontrino.setUrlScontrino(url);
-        return url;
-    }
+        // 1. Prepara il testo da mostrare quando si inquadra il QR Code col telefono
+        scontrino.setTestoQr(costruisciTestoQr(scontrino));
 
-    private void avviaServerSeNecessario() {
-        if (server != null) {
-            return;
+        if (renderer == null) {
+            return null;
         }
+
+        // 2. Salva la versione HTML nella cartella locale "scontrini/" per aprirla sul Mac
         try {
-            server = creaServerSuPortaDisponibile();
-            server.createContext("/scontrino/", this::gestisciRichiestaScontrino);
-            server.setExecutor(Executors.newCachedThreadPool(r -> {
-                Thread t = new Thread(r, "frostly-scontrino-http");
-                t.setDaemon(true);
-                return t;
-            }));
-            server.start();
-            portaAttiva = server.getAddress().getPort();
+            Path cartella = Paths.get("scontrini");
+            Files.createDirectories(cartella);
+
+            Path fileHtml = cartella.resolve(calcolaNomeFile(scontrino));
+            String html = renderer.apply(scontrino);
+            Files.writeString(fileHtml, html, StandardCharsets.UTF_8);
+
+            String uriLocale = fileHtml.toUri().toString();
+            scontrino.setUrlScontrino(uriLocale);
+            return uriLocale;
         } catch (IOException e) {
-            portaAttiva = -1;
+            LOGGER.log(Level.WARNING, "Impossibile salvare lo scontrino locale: {0}", e.getMessage());
+            return null;
         }
     }
 
-    private HttpServer creaServerSuPortaDisponibile() throws IOException {
-        try {
-            return HttpServer.create(new InetSocketAddress("0.0.0.0", 8765), 0);
-        } catch (IOException occupata) {
-            return HttpServer.create(new InetSocketAddress("0.0.0.0", 0), 0);
+    private String calcolaNomeFile(ScontrinoBean scontrino) {
+        String codice = scontrino.getCodiceTransazione();
+        if (codice == null || codice.isBlank()) {
+            codice = "DOC-" + System.currentTimeMillis();
         }
+        return codice.trim().replaceAll("[^A-Za-z0-9_-]", "_") + ".html";
     }
 
-    private void gestisciRichiestaScontrino(HttpExchange exchange) throws IOException {
-        String path = exchange.getRequestURI().getPath();
-        String id = path.replaceFirst("^/scontrino/", "").trim();
-        ScontrinoBean s = archivioScontrini.get(id);
-
-        byte[] body;
-        int status;
-        if (s == null || htmlRenderer == null) {
-            status = 404;
-            body = "<html><body style='font-family:sans-serif;text-align:center;padding:40px;'><h2>Scontrino non trovato</h2></body></html>"
-                    .getBytes(StandardCharsets.UTF_8);
-        } else {
-            status = 200;
-            body = htmlRenderer.apply(s).getBytes(StandardCharsets.UTF_8);
+    private String costruisciTestoQr(ScontrinoBean s) {
+        StringBuilder sb = new StringBuilder("FROSTLY - Scontrino Digitale\n");
+        if (s.getCodiceOrdine() != null && !s.getCodiceOrdine().isBlank()) {
+            sb.append("Ordine: ").append(s.getCodiceOrdine()).append('\n');
         }
-
-        exchange.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
-        exchange.sendResponseHeaders(status, body.length);
-        try (OutputStream os = exchange.getResponseBody()) {
-            os.write(body);
+        if (s.getCodiceTransazione() != null && !s.getCodiceTransazione().isBlank()) {
+            sb.append("Transazione: ").append(s.getCodiceTransazione()).append('\n');
         }
-    }
-
-    private String rilevaIpLocaleLan() {
-        try {
-            Enumeration<NetworkInterface> ifaces = NetworkInterface.getNetworkInterfaces();
-            while (ifaces.hasMoreElements()) {
-                NetworkInterface iface = ifaces.nextElement();
-                if (!iface.isUp() || iface.isLoopback() || iface.isVirtual()) {
-                    continue;
-                }
-                Enumeration<InetAddress> addrs = iface.getInetAddresses();
-                while (addrs.hasMoreElements()) {
-                    InetAddress addr = addrs.nextElement();
-                    if (addr instanceof Inet4Address && addr.isSiteLocalAddress()) {
-                        return addr.getHostAddress();
-                    }
-                }
-            }
-        } catch (Exception ignored) {
-            // Fallback localhost
+        if (s.getNomeCliente() != null && !s.getNomeCliente().isBlank()) {
+            sb.append("Cliente: ").append(s.getNomeCliente()).append('\n');
         }
-        return "localhost";
+        if (s.getDataOra() != null && !s.getDataOra().isBlank()) {
+            sb.append("Data: ").append(s.getDataOra()).append('\n');
+        }
+        sb.append("Totale: ").append(String.format(Locale.ITALY, "%.2f EUR", s.getImportoTotale()));
+        return sb.toString();
     }
 }

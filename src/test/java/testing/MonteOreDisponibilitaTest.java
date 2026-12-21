@@ -2,11 +2,14 @@ package testing;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import bean.ConfigurazioneNuovoDipendenteBean;
+import bean.DipendenteBean;
 import bean.LoginBean;
 import bean.RiepilogoOreDipendenteBean;
 import bean.RiepilogoOreDipendenteBean.StatoMonteOre;
 import bean.TurnoBean;
 import control.applicativo.CalcolatoreOreSettimanali;
+import control.applicativo.GestioneDipendentiControl;
 import control.applicativo.GestioneTurniEmergenzeControl;
 import control.applicativo.LoginControl;
 import frostly.exception.DatiNonValidiException;
@@ -214,7 +217,7 @@ class MonteOreDisponibilitaTest {
 
     @Test
     void test11PersistenzaConfigurazioneOreEDisponibilita() throws FrostlyException {
-        LoginControl loginCtrl = new LoginControl();
+        GestioneDipendentiControl dipendentiCtrl = new GestioneDipendentiControl();
         String emailTest = "persist." + System.currentTimeMillis() + "@frostly.it";
         LoginBean b = new LoginBean();
         b.setNome("Anna");
@@ -222,14 +225,19 @@ class MonteOreDisponibilitaTest {
         b.setEmail(emailTest);
         b.setPassword("pass1234");
 
-        ConfigurazioneOreDipendente ore = ConfigurazioneOreDipendente.intervallo(18.5, 28.5);
         DisponibilitaDipendente disp = new DisponibilitaDipendente();
         disp.impostaGiorno(DayOfWeek.SUNDAY, DisponibilitaDipendente.NON_DISPONIBILE);
         disp.aggiungiDataIndisponibile(LocalDate.of(2026, 12, 25));
 
-        loginCtrl.creaProfiloDipendente(b, ore, disp);
+        ConfigurazioneNuovoDipendenteBean cfgBean = new ConfigurazioneNuovoDipendenteBean();
+        cfgBean.setIntervallo(true);
+        cfgBean.setOreMin(18.5);
+        cfgBean.setOreMax(28.5);
+        cfgBean.setDisponibilitaSerializzata(disp.serializza());
 
-        Dipendente ricaricato = loginCtrl.trovaDipendentePerEmail(emailTest);
+        dipendentiCtrl.creaProfiloDipendente(b, cfgBean);
+
+        DipendenteBean ricaricato = dipendentiCtrl.trovaDipendenteBeanPerEmail(emailTest);
         assertNotNull(ricaricato);
         assertEquals(ModalitaMonteOre.INTERVALLO, ricaricato.getConfigurazioneOre().getModalita());
         assertEquals(18.5, ricaricato.getConfigurazioneOre().getOreMinime(), 0.01);
@@ -240,7 +248,7 @@ class MonteOreDisponibilitaTest {
         assertEquals(DisponibilitaDipendente.NON_DISPONIBILE, deser.getFasciaGiorno(DayOfWeek.SUNDAY));
         assertTrue(deser.getDateNonDisponibili().contains(LocalDate.of(2026, 12, 25)));
 
-        loginCtrl.eliminaProfiloDipendente(emailTest);
+        dipendentiCtrl.eliminaProfiloDipendente(emailTest);
     }
 
     @Test

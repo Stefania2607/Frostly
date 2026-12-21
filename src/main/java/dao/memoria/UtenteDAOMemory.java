@@ -5,9 +5,13 @@ import dao.UtenteDAO;
 import frostly.exception.FrostlyException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import model.Cliente;
+import model.ConfigurazioneOreDipendente;
 import model.Dipendente;
+import model.DisponibilitaDipendente;
 import model.MaestroGelataio;
+import model.MansioneDipendente;
 
 /**
  * Implementazione in-memory di UtenteDAO per la modalita' DEMO.
@@ -53,28 +57,44 @@ public class UtenteDAOMemory implements UtenteDAO {
     }
 
     @Override
+    public void registraDipendenteConConfigurazione(String nome,
+                                                    String cognome,
+                                                    String email,
+                                                    String password,
+                                                    ConfigurazioneOreDipendente configurazioneOre,
+                                                    DisponibilitaDipendente disponibilita,
+                                                    Set<MansioneDipendente> mansioni,
+                                                    Boolean attivo,
+                                                    Integer maxTurniSettimanali) throws FrostlyException {
+        archivio.registraDipendenteConConfigurazione(
+                nome, cognome, email, password,
+                configurazioneOre, disponibilita, mansioni, attivo, maxTurniSettimanali);
+    }
+
+    @Override
     public void aggiornaConfigurazioneDipendente(String email,
-                                                 model.ConfigurazioneOreDipendente configurazioneOre,
-                                                 model.DisponibilitaDipendente disponibilita) {
+                                                 ConfigurazioneOreDipendente configurazioneOre,
+                                                 DisponibilitaDipendente disponibilita) {
         archivio.aggiornaConfigurazioneDipendente(email, configurazioneOre, disponibilita);
     }
 
     @Override
     public void aggiornaConfigurazioneDipendente(String email,
-                                                 model.ConfigurazioneOreDipendente configurazioneOre,
-                                                 model.DisponibilitaDipendente disponibilita,
-                                                 java.util.Set<model.MansioneDipendente> mansioni,
+                                                 ConfigurazioneOreDipendente configurazioneOre,
+                                                 DisponibilitaDipendente disponibilita,
+                                                 Set<MansioneDipendente> mansioni,
                                                  Boolean attivo) {
         archivio.aggiornaConfigurazioneDipendente(email, configurazioneOre, disponibilita, mansioni, attivo);
     }
 
     @Override
     public void aggiornaConfigurazioneDipendente(String email,
-                                                 model.ConfigurazioneOreDipendente configurazioneOre,
-                                                 model.DisponibilitaDipendente disponibilita,
-                                                 java.util.Set<model.MansioneDipendente> mansioni,
+                                                 ConfigurazioneOreDipendente configurazioneOre,
+                                                 DisponibilitaDipendente disponibilita,
+                                                 Set<MansioneDipendente> mansioni,
                                                  Boolean attivo,
                                                  Integer maxTurniSettimanali) {
-        archivio.aggiornaConfigurazioneDipendente(email, configurazioneOre, disponibilita, mansioni, attivo, maxTurniSettimanali);
+        archivio.aggiornaConfigurazioneDipendente(
+                email, configurazioneOre, disponibilita, mansioni, attivo, maxTurniSettimanali);
     }
 }

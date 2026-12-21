@@ -9,7 +9,11 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Locale;
+import model.Cliente;
+import model.Ingrediente;
 import model.RichiestaGustoPersonalizzato;
+import model.StatoRichiesta;
 
 /**
  * Implementazione DBMS di RichiestaGustoDAO.
@@ -59,21 +63,47 @@ public class RichiestaGustoDAODbms implements RichiestaGustoDAO {
                  ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
                     String codRich = rs.getString("codice_richiesta");
-                    cache.sincronizzaRichiestaGustoDaDb(
-                            codRich,
-                            rs.getString("email_cliente"),
-                            rs.getString("nome_gusto"),
-                            rs.getString("ingrediente_principale"),
-                            rs.getDouble("quantita_kg"),
-                            rs.getString("data_ritiro"),
-                            rs.getString("note_cliente"));
-                    cache.aggiornaStatoRichiestaGustoDaDb(
-                            codRich,
-                            rs.getString("stato"),
-                            rs.getString("risposta_maestro"));
+                    RichiestaGustoPersonalizzato req = cache.trovaRichiestaGustoPerCodice(codRich);
+                    if (req == null) {
+                        String emailCliente = rs.getString("email_cliente");
+                        Cliente cli = cache.trovaClientePerEmail(emailCliente);
+                        if (cli == null) {
+                            cli = new Cliente("Cliente", emailCliente, emailCliente, "");
+                        }
+                        String nomeIngr = rs.getString("ingrediente_principale");
+                        Ingrediente ing = cache.trovaIngredientePerNome(nomeIngr);
+                        if (ing == null) {
+                            String nomeValido = nomeIngr != null ? nomeIngr : "Ingrediente Speciale";
+                            ing = new Ingrediente(nomeValido, 10.0, 2.0, "Kg");
+                        }
+                        String note = rs.getString("note_cliente");
+                        req = new RichiestaGustoPersonalizzato(
+                                codRich,
+                                cli,
+                                rs.getString("nome_gusto"),
+                                ing,
+                                rs.getDouble("quantita_kg"),
+                                rs.getString("data_ritiro"),
+                                note != null ? note : "");
+                    }
+                    String risp = rs.getString("risposta_maestro");
+                    req.setStato(parseStato(rs.getString("stato")));
+                    req.setRispostaMaestro(risp != null ? risp : "");
+                    cache.salvaRichiestaGusto(req);
                 }
             }
         } catch (FrostlyException | SQLException ignored) {
         }
+    }
+
+    private StatoRichiesta parseStato(String stato) {
+        if (stato != null && !stato.isEmpty()) {
+            try {
+                return StatoRichiesta.valueOf(stato.toUpperCase(Locale.ROOT));
+            } catch (IllegalArgumentException ignored) {
+                return StatoRichiesta.IN_ATTESA;
+            }
+        }
+        return StatoRichiesta.IN_ATTESA;
     }
 }

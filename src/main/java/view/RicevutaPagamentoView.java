@@ -44,7 +44,16 @@ public final class RicevutaPagamentoView {
                                       EsitoPagamentoBean esito,
                                       String codiceOrdine,
                                       String urlScontrino) {
-        boolean haQr = esito != null && esito.isSuccesso() && urlScontrino != null && !urlScontrino.isBlank();
+        mostraRicevuta(owner, esito, codiceOrdine, urlScontrino, urlScontrino);
+    }
+
+    public static void mostraRicevuta(Window owner,
+                                      EsitoPagamentoBean esito,
+                                      String codiceOrdine,
+                                      String urlScontrino,
+                                      String testoQr) {
+        String payloadQr = (testoQr != null && !testoQr.isBlank()) ? testoQr : urlScontrino;
+        boolean haQr = esito != null && esito.isSuccesso() && payloadQr != null && !payloadQr.isBlank();
         double larghezza = haQr ? 680 : 540;
         double altezza = haQr ? 475 : 440;
 
@@ -61,7 +70,7 @@ public final class RicevutaPagamentoView {
         contenitore.setPrefSize(larghezza, altezza);
 
         VBox vistaElaborazione = creaVistaElaborazioneLive();
-        VBox vistaEsito = creaVistaEsitoAnimata(dialog, esito, codiceOrdine, urlScontrino);
+        VBox vistaEsito = creaVistaEsitoAnimata(dialog, esito, codiceOrdine, urlScontrino, payloadQr);
         vistaEsito.setOpacity(0);
         vistaEsito.setVisible(false);
 
@@ -140,9 +149,9 @@ public final class RicevutaPagamentoView {
         return box;
     }
 
-    private static VBox creaVistaEsitoAnimata(Stage dialog, EsitoPagamentoBean esito, String codiceOrdine, String urlScontrino) {
+    private static VBox creaVistaEsitoAnimata(Stage dialog, EsitoPagamentoBean esito, String codiceOrdine, String urlScontrino, String testoQr) {
         boolean ok = esito != null && esito.isSuccesso();
-        boolean haQr = ok && urlScontrino != null && !urlScontrino.isBlank();
+        boolean haQr = ok && testoQr != null && !testoQr.isBlank();
 
         VBox root = new VBox(14);
         root.setAlignment(Pos.CENTER);
@@ -205,7 +214,7 @@ public final class RicevutaPagamentoView {
 
         Node areaContenuto = cardRicevuta;
         if (haQr) {
-            VBox boxQr = QrCodeView.creaBoxQrScontrino(urlScontrino);
+            VBox boxQr = QrCodeView.creaBoxQrScontrino(testoQr, urlScontrino);
             HBox rigaRicevutaQr = new HBox(16, cardRicevuta, boxQr);
             rigaRicevutaQr.setAlignment(Pos.CENTER);
             areaContenuto = rigaRicevutaQr;

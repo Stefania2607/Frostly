@@ -58,12 +58,17 @@ public final class QrCodeView {
     }
 
     public static VBox creaBoxQrScontrino(String urlScontrino) {
+        return creaBoxQrScontrino(urlScontrino, urlScontrino);
+    }
+
+    public static VBox creaBoxQrScontrino(String contenutoQr, String urlBrowser) {
         VBox box = new VBox(8);
         box.setAlignment(Pos.CENTER);
         box.setStyle("-fx-background-color: rgba(28, 25, 33, 0.94); -fx-border-color: rgba(186,164,135,0.40); "
                 + "-fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 12 14;");
 
-        Image qrImg = generaImmagineQr(urlScontrino, 148);
+        String payload = (contenutoQr != null && !contenutoQr.isBlank()) ? contenutoQr : urlBrowser;
+        Image qrImg = generaImmagineQr(payload, 148);
         if (qrImg != null) {
             ImageView iv = new ImageView(qrImg);
             iv.setFitWidth(144);
@@ -79,20 +84,22 @@ public final class QrCodeView {
 
         Label lblScan = new Label("📱 Inquadra per lo Scontrino");
         lblScan.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #baa487;");
+        box.getChildren().add(lblScan);
 
-        Hyperlink linkBrowser = new Hyperlink("Apri scontrino sul Mac ↗");
-        linkBrowser.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #ded7cd; -fx-border-color: transparent; -fx-padding: 0;");
-        linkBrowser.setOnAction(e -> {
-            try {
-                if (Desktop.isDesktopSupported()) {
-                    Desktop.getDesktop().browse(new URI(urlScontrino));
+        if (urlBrowser != null && !urlBrowser.isBlank()) {
+            Hyperlink linkBrowser = new Hyperlink("Apri scontrino sul Mac ↗");
+            linkBrowser.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #ded7cd; -fx-border-color: transparent; -fx-padding: 0;");
+            linkBrowser.setOnAction(e -> {
+                try {
+                    if (Desktop.isDesktopSupported()) {
+                        Desktop.getDesktop().browse(new URI(urlBrowser));
+                    }
+                } catch (Exception ignored) {
+                    // Ignora se il browser non può essere aperto
                 }
-            } catch (Exception ignored) {
-                // Ignora se il browser non può essere aperto
-            }
-        });
-
-        box.getChildren().addAll(lblScan, linkBrowser);
+            });
+            box.getChildren().add(linkBrowser);
+        }
         return box;
     }
 }

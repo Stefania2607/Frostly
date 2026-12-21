@@ -182,11 +182,11 @@ public class CheckoutControlGrafico {
                     String nomeCliente = SessionManager.getInstance().getNomeUtenteLoggato();
                     ScontrinoBean scontrino = ordiniControl.finalizzaOrdinePagato(
                             ordineVerifica, datiConfermati, esito, nomeCliente);
-                    ScontrinoDigitaleService.getInstance().registraScontrino(
+                    new ScontrinoDigitaleService().registraScontrino(
                             scontrino, ScontrinoHtmlFormatter::costruisciHtmlScontrino);
                     onOrdineCompletato.run();
                     Platform.runLater(() -> RicevutaPagamentoView.mostraRicevuta(
-                            owner, esito, scontrino.getCodiceOrdine(), scontrino.getUrlScontrino()));
+                            owner, esito, scontrino.getCodiceOrdine(), scontrino.getUrlScontrino(), scontrino.getTestoQr()));
                 } catch (FrostlyException exOrdine) {
                     onAggiornaCatalogo.run();
                     String msgCliente = (exOrdine instanceof IngredienteEsauritoException)

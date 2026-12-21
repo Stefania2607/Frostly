@@ -16,6 +16,7 @@ public class ScontrinoBean {
     private String circuito;
     private String cartaMascherata;
     private String urlScontrino;
+    private String testoQr;
 
     public ScontrinoBean() {
     }
@@ -98,5 +99,13 @@ public class ScontrinoBean {
 
     public void setUrlScontrino(String urlScontrino) {
         this.urlScontrino = urlScontrino;
+    }
+
+    public String getTestoQr() {
+        return testoQr;
+    }
+
+    public void setTestoQr(String testoQr) {
+        this.testoQr = testoQr;
     }
 }

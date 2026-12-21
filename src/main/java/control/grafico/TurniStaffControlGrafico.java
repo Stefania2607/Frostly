@@ -1,7 +1,9 @@
 package control.grafico;
 
+import bean.DipendenteBean;
 import bean.EmergenzaBean;
 import bean.TurnoBean;
+import control.applicativo.GestioneDipendentiControl;
 import control.applicativo.GestioneTurniEmergenzeControl;
 import frostly.exception.FrostlyException;
 import java.time.DayOfWeek;
@@ -243,7 +245,7 @@ public class TurniStaffControlGrafico {
         Window owner = boxCalendarioTurni != null && boxCalendarioTurni.getScene() != null
                 ? boxCalendarioTurni.getScene().getWindow() : null;
         GestioneTurniEmergenzeControl turniCtrl = new GestioneTurniEmergenzeControl();
-        List<bean.DipendenteBean> dipendenti = new control.applicativo.LoginControl().caricaTuttiDipendentiBean();
+        List<DipendenteBean> dipendenti = new GestioneDipendentiControl().caricaTuttiDipendentiBean();
 
         view.GeneratoreTurniView.apriDialogConfigurazioneBean(
                 owner,

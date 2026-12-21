@@ -6,7 +6,7 @@ import java.util.Properties;
 
 public class SessionManager {
 
-    private static SessionManager instance;
+    private static SessionManager instance;    //Contenitore che tiene in memoria l'unico oggetto SessionManager
     private ModalitaEsecuzione modalita;
     private String emailUtenteLoggato;
     private String ruoloUtenteLoggato;
@@ -33,19 +33,22 @@ public class SessionManager {
         return ModalitaEsecuzione.FULL;
     }
 
-    public static synchronized SessionManager getInstance() {
-        if (instance == null) {
-            instance = new SessionManager();
+    //CUORE SINGLETON
+    //Posso chiamare la classe anche 100 volte, verrà comunque creato un solo oggetto.
+    public static synchronized SessionManager getInstance() {   //synchronized in modo che sia thread-safe
+        if (instance == null) {  //Controlla se l'oggetto non è mai stato creato
+            instance = new SessionManager();   // Se non è mai stato creato, lo crea ora
         }
-        return instance;
+        return instance; // Altrimenti, se già esisteva, lo restituisce.
     }
+    //Incapsulamento
 
-    public ModalitaEsecuzione getModalita() {
+    public ModalitaEsecuzione getModalita() {    //Getter, serve a leggere un valore
         return modalita;
     }
 
-    public void setModalita(ModalitaEsecuzione modalita) {
-        this.modalita = modalita;
+    public void setModalita(ModalitaEsecuzione modalita) {   //Setter, modifica un valore
+        this.modalita = modalita;   //Prende la nuova modalità ricevuta come parametro e la salva nell'attributo dell'oggetto SessionManager
     }
 
     public void impostaSessione(String email, String ruolo, String nome) {

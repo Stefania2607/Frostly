@@ -6,10 +6,12 @@ import bean.RecensioneBean;
 import bean.RichiestaGustoBean;
 import bean.TurnoBean;
 import bean.VaschettaItemBean;
+import control.applicativo.GestioneDipendentiControl;
 import control.applicativo.GestioneMenuControl;
 import control.applicativo.GestioneTurniEmergenzeControl;
 import control.applicativo.LoginControl;
 import control.applicativo.MagazzinoControl;
+import control.applicativo.NotificaControl;
 import control.applicativo.OrdiniControl;
 import control.applicativo.RecensioniControl;
 import control.applicativo.RichiestaGustoControl;
@@ -679,9 +681,10 @@ class FrostlyTest {
      * Verifica che lo Staff possa eliminare notifiche specifiche dal registro cronologico.
      */
     @Test
-    void testEliminazioneNotificaStaff() {
-        LoginControl loginControl = new LoginControl();
+    void testEliminazioneNotificaStaff() throws FrostlyException {
+        NotificaControl notificaControl = new NotificaControl();
         String emailMaestro = "stefania.guga@yahoo.com";
+        SessionManager.getInstance().impostaSessione(emailMaestro, LoginControl.RUOLO_MAESTRO, "Stefania Guga");
 
         // Invio notifica di prova
         DAOFactory.getNotificaDAO().inviaNotifica(new model.Notifica(
@@ -690,20 +693,30 @@ class FrostlyTest {
                 "Messaggio di test per la cancellazione",
                 "Oggi 17:40"));
 
-        List<bean.NotificaBean> notifichePrima = loginControl.recuperaNotificheUtente(emailMaestro);
-        boolean trovata = notifichePrima.stream()
-                .anyMatch(n -> "Avviso Test Eliminazione".equals(n.getTitolo()));
+        List<bean.NotificaBean> notifichePrima = notificaControl.recuperaNotificheUtente(emailMaestro);
+        boolean trovata = false;
+        bean.NotificaBean daEliminare = null;
+        for (bean.NotificaBean n : notifichePrima) {
+            if ("Avviso Test Eliminazione".equals(n.getTitolo())) {
+                trovata = true;
+                daEliminare = n;
+                break;
+            }
+        }
         assertTrue(trovata);
+        assertNotNull(daEliminare);
 
         // Eliminazione della notifica
-        bean.NotificaBean daEliminare = notifichePrima.stream()
-                .filter(n -> "Avviso Test Eliminazione".equals(n.getTitolo()))
-                .findFirst().orElseThrow();
-        loginControl.eliminaNotificaUtente(emailMaestro, daEliminare);
+        notificaControl.eliminaNotificaUtente(emailMaestro, daEliminare);
 
-        List<bean.NotificaBean> notificheDopo = loginControl.recuperaNotificheUtente(emailMaestro);
-        boolean ancoraPresente = notificheDopo.stream()
-                .anyMatch(n -> "Avviso Test Eliminazione".equals(n.getTitolo()));
+        List<bean.NotificaBean> notificheDopo = notificaControl.recuperaNotificheUtente(emailMaestro);
+        boolean ancoraPresente = false;
+        for (bean.NotificaBean n : notificheDopo) {
+            if ("Avviso Test Eliminazione".equals(n.getTitolo())) {
+                ancoraPresente = true;
+                break;
+            }
+        }
         assertFalse(ancoraPresente);
     }
 
@@ -891,7 +904,8 @@ class FrostlyTest {
         // 3. Eccezioni specifiche: RisorsaNonTrovataException e OperazioneNonAutorizzataException
         assertThrows(RisorsaNonTrovataException.class, () -> ordiniControl.confermaOrdine("ORD-INESISTENTE", "Maestro"));
         SessionManager.getInstance().logout();
-        assertThrows(OperazioneNonAutorizzataException.class, () -> new LoginControl().eliminaProfiloDipendente("mario@frostly.it"));
+        assertThrows(OperazioneNonAutorizzataException.class,
+                () -> new GestioneDipendentiControl().eliminaProfiloDipendente("mario@frostly.it"));
     }
 
     @Test

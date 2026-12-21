@@ -7,7 +7,7 @@ import bean.OrdineBean;
 import bean.RichiestaGustoBean;
 import bean.VaschettaItemBean;
 import control.applicativo.GestioneMenuControl;
-import control.applicativo.LoginControl;
+import control.applicativo.NotificaControl;
 import control.applicativo.OrdiniControl;
 import frostly.exception.FrostlyException;
 import java.util.ArrayList;
@@ -554,8 +554,16 @@ public class GelateriaControlGrafico {
         }
         if (listaNotificheCliente != null) {
             listaNotificheCliente.getItems().clear();
-            for (NotificaBean n : new LoginControl().recuperaNotificheUtente(email)) {
-                listaNotificheCliente.getItems().add("[" + n.getTimestamp() + "] " + n.getTitolo() + ": " + n.getMessaggio());
+            if (email != null && !email.trim().isEmpty()) {
+                try {
+                    List<NotificaBean> notifiche = new NotificaControl().recuperaNotificheUtente(email);
+                    for (NotificaBean n : notifiche) {
+                        listaNotificheCliente.getItems().add(
+                                "[" + n.getTimestamp() + "] " + n.getTitolo() + ": " + n.getMessaggio());
+                    }
+                } catch (FrostlyException e) {
+                    mostraEsito(e.getMessage(), true);
+                }
             }
         }
         aggiornaMieiOrdini();

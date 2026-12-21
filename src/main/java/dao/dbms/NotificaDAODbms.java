@@ -64,11 +64,12 @@ public class NotificaDAODbms implements NotificaDAO {
             try (PreparedStatement stmt = conn.prepareStatement(sql);
                  ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
-                    cache.sincronizzaNotificaDaDb(
+                    Notifica n = new Notifica(
                             rs.getString("email_destinatario"),
                             rs.getString("titolo"),
                             rs.getString("messaggio"),
                             rs.getString("timestamp_notifica"));
+                    cache.aggiungiNotificaSeAssente(n);
                 }
             }
         } catch (FrostlyException | SQLException ignored) {

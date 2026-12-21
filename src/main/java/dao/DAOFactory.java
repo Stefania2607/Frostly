@@ -25,9 +25,7 @@ import util.ModalitaEsecuzione;
 import util.SessionManager;
 
 /**
- * Pattern GoF Factory Method per l'istanziazione dei DAO dedicati per entita'.
- * - In modalita' DEMO restituisce i DAO In-Memory (*DAOMemory).
- * - In modalita' FULL restituisce i DAO persistenti su DBMS (*DAODbms) o FileSystem (TurnoDAOFileSystem).
+ * Factory Method GoF
  */
 public final class DAOFactory {
 
@@ -62,14 +60,23 @@ public final class DAOFactory {
         return isModalitaDemo() ? new UtenteDAOMemory() : new UtenteDAODbms();
     }
 
-    public static TurnoDAO getTurnoDAO() {
+    /**
+     * Seleziona il ConcreteCreator corretto della gerarchia GoF Factory Method
+     * per {@link TurnoDAO} in base alla modalita' attiva e alla preferenza di persistenza.
+     */
+    public static TurnoDAOCreator getTurnoDAOCreator() {
         if (isModalitaDemo()) {
-            return new TurnoDAOMemory();
+            return new TurnoDAOMemoryCreator();
         }
         if (usaFileSystemPerTurni) {
-            return new TurnoDAOFileSystem();
+            return new TurnoDAOFileSystemCreator();
         }
-        return new TurnoDAODbms();
+        return new TurnoDAODbmsCreator();
+    }
+
+    public static TurnoDAO getTurnoDAO() {
+        TurnoDAOCreator creator = getTurnoDAOCreator();
+        return creator.creaTurnoDAO();
     }
 
     public static EmergenzaDAO getEmergenzaDAO() {
