@@ -8,7 +8,6 @@ import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
-import model.ConfigurazioneCoperturaFlessibile;
 import model.Dipendente;
 import model.StatoTurno;
 import model.Turno;
@@ -239,48 +238,6 @@ public class TurnoDAODbms implements TurnoDAO {
             cache.eliminaTurno(codiceTurno);
         } catch (SQLException e) {
             throw new FrostlyException("Impossibile eliminare il turno.", e);
-        }
-    }
-
-    @Override
-    public ConfigurazioneCoperturaFlessibile caricaCoperturaFlessibile() {
-        String sql = "SELECT config_serializzata FROM copertura_flessibile WHERE id = 1";
-        try {
-            Connection conn = ConnectionManager.getInstance().getConnection();
-            try (PreparedStatement stmt = conn.prepareStatement(sql);
-                 ResultSet rs = stmt.executeQuery()) {
-                if (rs.next()) {
-                    ConfigurazioneCoperturaFlessibile cfg = ConfigurazioneCoperturaFlessibile.deserializza(
-                            rs.getString("config_serializzata"));
-                    cache.salvaCoperturaFlessibile(cfg);
-                    return cfg;
-                }
-            }
-        } catch (FrostlyException | SQLException ignored) {
-            // Ripiega sulla sola cache FULL della sessione, mai sull'archivio DEMO.
-        }
-        return cache.getCoperturaFlessibile();
-    }
-
-    @Override
-    public void salvaCoperturaFlessibile(ConfigurazioneCoperturaFlessibile configurazione) {
-        if (configurazione == null) {
-            return;
-        }
-        String delSql = "DELETE FROM copertura_flessibile WHERE id = 1";
-        String insSql = "INSERT INTO copertura_flessibile (id, config_serializzata) VALUES (1, ?)";
-        try {
-            Connection conn = ConnectionManager.getInstance().getConnection();
-            try (PreparedStatement delStmt = conn.prepareStatement(delSql);
-                 PreparedStatement insStmt = conn.prepareStatement(insSql)) {
-                delStmt.executeUpdate();
-                insStmt.setString(1, configurazione.serializza());
-                insStmt.executeUpdate();
-            }
-            cache.salvaCoperturaFlessibile(configurazione);
-        } catch (FrostlyException | SQLException ignored) {
-            // Aggiorna comunque la sola cache FULL della sessione, mai l'archivio DEMO.
-            cache.salvaCoperturaFlessibile(configurazione);
         }
     }
 

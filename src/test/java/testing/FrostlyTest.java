@@ -6,7 +6,7 @@ import bean.RecensioneBean;
 import bean.RichiestaGustoBean;
 import bean.TurnoBean;
 import bean.VaschettaItemBean;
-import control.applicativo.GestioneDipendentiControl;
+import control.applicativo.GestioneDipendentiApplicativo;
 import control.applicativo.GestioneMenuControl;
 import control.applicativo.GestioneTurniControl;
 import control.applicativo.LoginControl;
@@ -909,7 +909,7 @@ class FrostlyTest {
         assertThrows(RisorsaNonTrovataException.class, () -> ordiniControl.confermaOrdine("ORD-INESISTENTE", "Maestro"));
         SessionManager.getInstance().logout();
         assertThrows(OperazioneNonAutorizzataException.class,
-                () -> new GestioneDipendentiControl().eliminaProfiloDipendente("mario@frostly.it"));
+                () -> new GestioneDipendentiApplicativo().eliminaProfiloDipendente("mario@frostly.it"));
     }
 
     @Test

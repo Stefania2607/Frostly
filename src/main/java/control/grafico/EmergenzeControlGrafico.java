@@ -1,7 +1,7 @@
 package control.grafico;
 
 import bean.EmergenzaBean;
-import control.applicativo.GestioneDipendentiControl;
+import control.applicativo.GestioneDipendentiApplicativo;
 import control.applicativo.GestioneEmergenzeControl;
 import frostly.exception.FrostlyException;
 import java.util.LinkedHashMap;
@@ -68,7 +68,7 @@ public class EmergenzeControlGrafico {
     }
 
     public void inizializza() {
-        GestioneDipendentiControl dipendentiCtrl = new GestioneDipendentiControl();
+        GestioneDipendentiApplicativo dipendentiCtrl = new GestioneDipendentiApplicativo();
 
         if (comboMotivazioneRapida != null) {
             comboMotivazioneRapida.setItems(FXCollections.observableArrayList(
@@ -190,7 +190,7 @@ public class EmergenzeControlGrafico {
     private void apriPopupDettaglioEmergenza(EmergenzaBean e) {
         Window owner = (tendinaUrgenze != null && tendinaUrgenze.getScene() != null)
                 ? tendinaUrgenze.getScene().getWindow() : null;
-        List<String> emailDipendenti = new GestioneDipendentiControl().getEmailTuttiDipendenti();
+        List<String> emailDipendenti = new GestioneDipendentiApplicativo().getEmailTuttiDipendenti();
 
         EmergenzeStaffView.apriPopupDettaglioEmergenza(
                 owner,

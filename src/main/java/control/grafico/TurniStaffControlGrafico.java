@@ -6,7 +6,7 @@ import bean.RichiestaIndisponibilitaBean;
 import bean.RiepilogoOreDipendenteBean;
 import bean.RiepilogoOreDipendenteBean.StatoMonteOre;
 import bean.TurnoBean;
-import control.applicativo.GestioneDipendentiControl;
+import control.applicativo.GestioneDipendentiApplicativo;
 import control.applicativo.GestioneEmergenzeControl;
 import control.applicativo.GestioneIndisponibilitaControl;
 import control.applicativo.GestioneTurniControl;
@@ -36,7 +36,7 @@ import view.TurniStaffView;
  * Controller Grafico (Boundary) dedicato al calendario settimanale, alla pubblicazione manuale
  * dei turni, alle richieste di permesso/indisponibilita' e alla gestione delle emergenze.
  *
- * Il caso d'uso "Generate Shifts" e' gestito nella Boundary dedicata {@link GenerazioneTurniControlGrafico}.
+ * Il caso d'uso "Generate Shifts" e' gestito nella Boundary dedicata {@link GenerazioneTurniGrafico}.
  */
 public class TurniStaffControlGrafico {
 
@@ -116,7 +116,7 @@ public class TurniStaffControlGrafico {
     }
 
     public void inizializza() {
-        GestioneDipendentiControl dipendentiCtrl = new GestioneDipendentiControl();
+        GestioneDipendentiApplicativo dipendentiCtrl = new GestioneDipendentiApplicativo();
 
         if (comboDipendenteTurno != null) {
             comboDipendenteTurno.setItems(FXCollections.observableArrayList(dipendentiCtrl.getEmailTuttiDipendenti()));
@@ -359,7 +359,7 @@ public class TurniStaffControlGrafico {
 
         GestioneTurniControl turniCtrl = new GestioneTurniControl();
         GestioneEmergenzeControl emergenzeCtrl = new GestioneEmergenzeControl();
-        List<String> dipendentiFormattati = new GestioneDipendentiControl().getDipendentiFormattati();
+        List<String> dipendentiFormattati = new GestioneDipendentiApplicativo().getDipendentiFormattati();
         Window owner = getOwnerWindow();
 
         TurniStaffView.apriPopupGestioneIncrocioMaestro(

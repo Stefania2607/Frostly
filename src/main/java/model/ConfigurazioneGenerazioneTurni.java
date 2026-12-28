@@ -39,28 +39,9 @@ public class ConfigurazioneGenerazioneTurni {
         }
     }
 
-    public enum TipoGenerazione {
-        STANDARD_CATALOGO("Standard — utilizza il catalogo turni"),
-        FLESSIBILE("Flessibile — consente nuovi orari personalizzati");
-
-        private final String descrizione;
-
-        TipoGenerazione(String descrizione) {
-            this.descrizione = descrizione;
-        }
-
-        public String getDescrizione() {
-            return descrizione;
-        }
-    }
-
-    private TipoGenerazione tipoGenerazione = TipoGenerazione.STANDARD_CATALOGO;
     private ModalitaGenerazione modalita = ModalitaGenerazione.SOLO_SCOPERTI;
     private PrioritaOttimizzazione priorita = PrioritaOttimizzazione.COPERTURA_PRIORITARIA;
     private int riposoMinimoOre = 11;
-    private int durataMinimaOreFlessibile = 4;
-    private int durataMassimaOreFlessibile = 8;
-    private int incrementoMinutiFlessibile = 60;
     private int maxTurniGiorno = 1;
     private int intervalloPreferitoOre = 12;
     private long seedRigenerazione = 1L;
@@ -117,46 +98,6 @@ public class ConfigurazioneGenerazioneTurni {
         return modalita == ModalitaGenerazione.SOLO_SCOPERTI;
     }
 
-    public TipoGenerazione getTipoGenerazione() {
-        return tipoGenerazione;
-    }
-
-    public void setTipoGenerazione(TipoGenerazione tipoGenerazione) {
-        if (tipoGenerazione != null) {
-            this.tipoGenerazione = tipoGenerazione;
-        }
-    }
-
-    public boolean isFlessibile() {
-        return tipoGenerazione == TipoGenerazione.FLESSIBILE;
-    }
-
-    public int getDurataMinimaOreFlessibile() {
-        return durataMinimaOreFlessibile;
-    }
-
-    public void setDurataMinimaOreFlessibile(int durataMinimaOreFlessibile) {
-        this.durataMinimaOreFlessibile = Math.max(1, Math.min(12, durataMinimaOreFlessibile));
-    }
-
-    public int getDurataMassimaOreFlessibile() {
-        return durataMassimaOreFlessibile;
-    }
-
-    public void setDurataMassimaOreFlessibile(int durataMassimaOreFlessibile) {
-        this.durataMassimaOreFlessibile = Math.max(this.durataMinimaOreFlessibile, Math.min(12, durataMassimaOreFlessibile));
-    }
-
-    public int getIncrementoMinutiFlessibile() {
-        return incrementoMinutiFlessibile;
-    }
-
-    public void setIncrementoMinutiFlessibile(int incrementoMinutiFlessibile) {
-        if (incrementoMinutiFlessibile == 15 || incrementoMinutiFlessibile == 30 || incrementoMinutiFlessibile == 60) {
-            this.incrementoMinutiFlessibile = incrementoMinutiFlessibile;
-        }
-    }
-
     public int getMaxTurniGiorno() {
         return maxTurniGiorno;
     }
@@ -175,11 +116,7 @@ public class ConfigurazioneGenerazioneTurni {
 
     public ConfigurazioneGenerazioneTurni conNuovoSeed() {
         ConfigurazioneGenerazioneTurni copia = new ConfigurazioneGenerazioneTurni(modalita, priorita);
-        copia.setTipoGenerazione(tipoGenerazione);
         copia.setRiposoMinimoOre(riposoMinimoOre);
-        copia.setDurataMinimaOreFlessibile(durataMinimaOreFlessibile);
-        copia.setDurataMassimaOreFlessibile(durataMassimaOreFlessibile);
-        copia.setIncrementoMinutiFlessibile(incrementoMinutiFlessibile);
         copia.setMaxTurniGiorno(maxTurniGiorno);
         copia.setIntervalloPreferitoOre(intervalloPreferitoOre);
         copia.setSeedRigenerazione(seedRigenerazione + 1L);

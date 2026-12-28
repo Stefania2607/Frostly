@@ -3,7 +3,6 @@ package view;
 import bean.ConfigurazioneGenerazioneTurniBean;
 import bean.DipendenteBean;
 import bean.FabbisognoTurnoBean;
-import control.applicativo.GenerazioneTurniControl;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -31,7 +30,7 @@ import javafx.stage.Window;
 
 /**
  * Finestre di configurazione per la generazione automatica dei turni e per i fabbisogni di copertura.
- * Comunica esclusivamente tramite Bean (rispetto rigoroso del BCE).
+ * Comunica esclusivamente tramite Bean.
  */
 public final class GeneratoreTurniView {
 
@@ -55,11 +54,10 @@ public final class GeneratoreTurniView {
     /**
      * Apre la finestra di configurazione del generatore automatico di turni usando solo Bean.
      */
-    public static void apriDialogConfigurazioneBean(Window owner,
-                                                    LocalDate lunediSettimana,
-                                                    List<DipendenteBean> dipendenti,
-                                                    Runnable onApriFabbisogni,
-                                                    Consumer<ConfigurazioneGenerazioneTurniBean> onAvviaGenerazione) {
+    public static ConfigurazioneGenerazioneTurniBean apriDialogConfigurazioneBean(Window owner,
+                                                                                LocalDate lunediSettimana,
+                                                                                List<DipendenteBean> dipendenti,
+                                                                                Runnable onApriFabbisogni) {
         Stage popup = new Stage();
         popup.initModality(Modality.APPLICATION_MODAL);
         popup.setTitle("Frostly — Genera turni automaticamente");
@@ -105,69 +103,6 @@ public final class GeneratoreTurniView {
             boxAvvisoNonCfg.setVisible(false);
             boxAvvisoNonCfg.setManaged(false);
         }
-
-        // 0. Tipo di generazione (Standard Catalogo vs Flessibile Orari Personalizzati)
-        VBox boxTipo = new VBox(7);
-        boxTipo.setStyle("-fx-background-color: rgba(24,22,28,0.88); -fx-border-color: rgba(186,164,135,0.25); "
-                + "-fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 10 14;");
-        Label lblTipo = new Label("0. Tipo di generazione");
-        lblTipo.setStyle("-fx-font-weight: bold; -fx-font-size: 13px; -fx-text-fill: #baa487;");
-
-        ToggleGroup tgTipo = new ToggleGroup();
-        RadioButton rbStandard = new RadioButton("Standard — utilizza i turni del catalogo");
-        rbStandard.setToggleGroup(tgTipo);
-        rbStandard.setSelected(true);
-        rbStandard.setStyle("-fx-text-fill: #f5ebe0; -fx-font-size: 12.5px; -fx-font-weight: bold;");
-
-        RadioButton rbFlessibile = new RadioButton("Flessibile — crea orari personalizzati (es. 16:00–22:00, 18:00–00:00)");
-        rbFlessibile.setToggleGroup(tgTipo);
-        rbFlessibile.setStyle("-fx-text-fill: #f5ebe0; -fx-font-size: 12.5px; -fx-font-weight: bold;");
-
-        // Parametri opzionali per la modalita' flessibile
-        VBox boxParamFlessibili = new VBox(6);
-        boxParamFlessibili.setStyle("-fx-background-color: rgba(35,30,44,0.65); -fx-border-color: rgba(186,164,135,0.22); "
-                + "-fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 8 10;");
-        Spinner<Integer> spDurMin = new Spinner<>(2, 8, 4);
-        spDurMin.setPrefWidth(66);
-        Spinner<Integer> spDurMax = new Spinner<>(4, 10, 8);
-        spDurMax.setPrefWidth(66);
-        ComboBox<Integer> cbStep = new ComboBox<>();
-        cbStep.getItems().addAll(15, 30, 60);
-        cbStep.setValue(60);
-        cbStep.setPrefWidth(72);
-        Spinner<Integer> spChiusura = new Spinner<>(1, 6,
-                new GenerazioneTurniControl().getPersonaleMinimoChiusuraFlessibile());
-        spChiusura.setPrefWidth(66);
-
-        HBox rowFlex1 = new HBox(8,
-                new Label("Durata min (h):"), spDurMin,
-                new Label("Max (h):"), spDurMax,
-                new Label("Step (min):"), cbStep);
-        rowFlex1.setAlignment(Pos.CENTER_LEFT);
-        for (javafx.scene.Node n : rowFlex1.getChildren()) {
-            if (n instanceof Label l) {
-                l.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #ded7cd;");
-            }
-        }
-        HBox rowFlex2 = new HBox(8,
-                new Label("Personale minimo in chiusura (22:00–00:00):"), spChiusura);
-        rowFlex2.setAlignment(Pos.CENTER_LEFT);
-        ((Label) rowFlex2.getChildren().get(0)).setStyle("-fx-font-size: 11.5px; -fx-text-fill: #ded7cd; -fx-font-weight: bold;");
-
-        boxParamFlessibili.getChildren().addAll(rowFlex1, rowFlex2);
-        boxParamFlessibili.setVisible(false);
-        boxParamFlessibili.setManaged(false);
-
-        Runnable syncTipo = () -> {
-            boolean flex = rbFlessibile.isSelected();
-            boxParamFlessibili.setVisible(flex);
-            boxParamFlessibili.setManaged(flex);
-            popup.sizeToScene();
-        };
-        rbStandard.setOnAction(e -> syncTipo.run());
-        rbFlessibile.setOnAction(e -> syncTipo.run());
-
-        boxTipo.getChildren().addAll(lblTipo, rbStandard, rbFlessibile, boxParamFlessibili);
 
         // Modalita' di generazione
         VBox boxModalita = new VBox(7);
@@ -274,31 +209,20 @@ public final class GeneratoreTurniView {
             cfg.setModalita(mod);
             cfg.setPriorita(pri);
             cfg.setRiposoMinimoOre(spinRiposo.getValue());
-            if (rbFlessibile.isSelected()) {
-                cfg.setTipoGenerazione("FLESSIBILE");
-                cfg.setDurataMinimaOreFlessibile(spDurMin.getValue());
-                cfg.setDurataMassimaOreFlessibile(Math.max(spDurMin.getValue(), spDurMax.getValue()));
-                cfg.setIncrementoMinutiFlessibile(cbStep.getValue());
-                new GenerazioneTurniControl().aggiornaPersonaleMinimoChiusuraFlessibile(spChiusura.getValue());
-            } else {
-                cfg.setTipoGenerazione("STANDARD_CATALOGO");
-            }
             risultatoScelto[0] = cfg;
             popup.close();
         });
         footer.getChildren().addAll(btnAnnulla, btnGenera);
 
-        root.getChildren().addAll(lblTitolo, lblSettimana, boxAvvisoNonCfg, boxTipo, boxModalita, boxPriorita, lblInfoAnteprima, footer);
+        root.getChildren().addAll(lblTitolo, lblSettimana, boxAvvisoNonCfg, boxModalita, boxPriorita, lblInfoAnteprima, footer);
 
         Scene scene = new Scene(root);
         popup.setScene(scene);
         TemaProvenzaHelper.applicaSeGui2(scene);
         popup.showAndWait();
 
-        // Avvia la generazione DOPO la chiusura completa della prima modale (evita blocchi Glass su macOS)
-        if (risultatoScelto[0] != null && onAvviaGenerazione != null) {
-            onAvviaGenerazione.accept(risultatoScelto[0]);
-        }
+        // Restituisce la configurazione DOPO la chiusura completa della prima modale (evita blocchi Glass su macOS)
+        return risultatoScelto[0];
     }
 
     /**

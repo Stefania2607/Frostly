@@ -62,7 +62,11 @@ public final class DAOFactory {
     }
 
     public static UtenteDAO getUtenteDAO() {
-        return isModalitaDemo() ? new UtenteDAOMemory() : new UtenteDAODbms();
+        if (isModalitaDemo()) {
+            return new UtenteDAOMemory();
+        } else {
+            return new UtenteDAODbms();
+        }
     }
 
     public static TurnoDAO getTurnoDAO() {
@@ -77,34 +81,66 @@ public final class DAOFactory {
     }
 
     public static EmergenzaDAO getEmergenzaDAO() {
-        return isModalitaDemo() ? new EmergenzaDAOMemory() : new EmergenzaDAODbms();
+        if (isModalitaDemo()) {
+            return new EmergenzaDAOMemory();
+        } else {
+            return new EmergenzaDAODbms();
+        }
     }
 
     public static IngredienteDAO getIngredienteDAO() {
-        return isModalitaDemo() ? new IngredienteDAOMemory() : new IngredienteDAODbms();
+        if (isModalitaDemo()) {
+            return new IngredienteDAOMemory();
+        } else {
+            return new IngredienteDAODbms();
+        }
     }
 
     public static GustoDAO getGustoDAO() {
-        return isModalitaDemo() ? new GustoDAOMemory() : new GustoDAODbms();
+        if (isModalitaDemo()) {
+            return new GustoDAOMemory();
+        } else {
+            return new GustoDAODbms();
+        }
     }
 
     public static RichiestaGustoDAO getRichiestaGustoDAO() {
-        return isModalitaDemo() ? new RichiestaGustoDAOMemory() : new RichiestaGustoDAODbms();
+        if (isModalitaDemo()) {
+            return new RichiestaGustoDAOMemory();
+        } else {
+            return new RichiestaGustoDAODbms();
+        }
     }
 
     public static OrdineDAO getOrdineDAO() {
-        return isModalitaDemo() ? new OrdineDAOMemory() : new OrdineDAODbms();
+        if (isModalitaDemo()) {
+            return new OrdineDAOMemory();
+        } else {
+            return new OrdineDAODbms();
+        }
     }
 
     public static NotificaDAO getNotificaDAO() {
-        return isModalitaDemo() ? new NotificaDAOMemory() : new NotificaDAODbms();
+        if (isModalitaDemo()) {
+            return new NotificaDAOMemory();
+        } else {
+            return new NotificaDAODbms();
+        }
     }
 
     public static RecensioneDAO getRecensioneDAO() {
-        return isModalitaDemo() ? new RecensioneDAOMemory() : new RecensioneDAODbms();
+        if (isModalitaDemo()) {
+            return new RecensioneDAOMemory();
+        } else {
+            return new RecensioneDAODbms();
+        }
     }
 
     public static PagamentoDAO getPagamentoDAO() {
-        return isModalitaDemo() ? new PagamentoDAOMemory() : new PagamentoDAODbms();
+        if (isModalitaDemo()) {
+            return new PagamentoDAOMemory();
+        } else {
+            return new PagamentoDAODbms();
+        }
     }
 }

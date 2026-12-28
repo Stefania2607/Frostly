@@ -10,7 +10,7 @@ import bean.RiepilogoOreDipendenteBean;
 import bean.RiepilogoOreDipendenteBean.StatoMonteOre;
 import bean.TurnoBean;
 import control.applicativo.CalcolatoreOreSettimanali;
-import control.applicativo.GestioneDipendentiControl;
+import control.applicativo.GestioneDipendentiApplicativo;
 import control.applicativo.GestioneTurniControl;
 import control.applicativo.LoginControl;
 import frostly.exception.DatiNonValidiException;
@@ -114,7 +114,7 @@ class MonteOreDisponibilitaTest {
     @Test
     void test04EliminazioneTurnoAggiornaConteggio() throws FrostlyException {
         GestioneTurniControl ctrl = new GestioneTurniControl();
-        List<String> emails = new GestioneDipendentiControl().getEmailTuttiDipendenti();
+        List<String> emails = new GestioneDipendentiApplicativo().getEmailTuttiDipendenti();
         assertFalse(emails.isEmpty());
         String email = emails.get(0);
 
@@ -141,7 +141,7 @@ class MonteOreDisponibilitaTest {
     @Test
     void test05ModificaOrariTurnoRicalcolaOre() throws FrostlyException {
         GestioneTurniControl ctrl = new GestioneTurniControl();
-        String email = new GestioneDipendentiControl().getEmailTuttiDipendenti().get(0);
+        String email = new GestioneDipendentiApplicativo().getEmailTuttiDipendenti().get(0);
 
         TurnoBean nuovo = new TurnoBean();
         nuovo.setEmailDipendente(email);
@@ -218,7 +218,7 @@ class MonteOreDisponibilitaTest {
 
     @Test
     void test11PersistenzaConfigurazioneOreEDisponibilita() throws FrostlyException {
-        GestioneDipendentiControl dipendentiCtrl = new GestioneDipendentiControl();
+        GestioneDipendentiApplicativo dipendentiCtrl = new GestioneDipendentiApplicativo();
         String emailTest = "persist." + System.currentTimeMillis() + "@frostly.it";
         LoginBean b = new LoginBean();
         b.setNome("Anna");

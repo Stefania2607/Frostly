@@ -81,7 +81,7 @@ public class UtenteDAOMemory implements UtenteDAO {
     @Override
     public void aggiornaConfigurazioneDipendente(String email,
                                                  ConfigurazioneOreDipendente configurazioneOre,
-                                                 DisponibilitaDipendente disponibilita,
+                                                  DisponibilitaDipendente disponibilita,
                                                  Set<MansioneDipendente> mansioni,
                                                  Boolean attivo) {
         archivio.aggiornaConfigurazioneDipendente(email, configurazioneOre, disponibilita, mansioni, attivo);

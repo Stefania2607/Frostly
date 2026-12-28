@@ -28,6 +28,7 @@ public class DipendenteBean {
     private DisponibilitaDipendente disponibilita = new DisponibilitaDipendente();
     private Set<MansioneDipendente> mansioni = EnumSet.of(MansioneDipendente.BANCO);
 
+    //Costruttore
     public DipendenteBean() {
     }
 

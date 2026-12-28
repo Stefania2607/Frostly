@@ -6,7 +6,7 @@ import bean.RiepilogoOreDipendenteBean;
 import bean.RiepilogoOreDipendenteBean.StatoMonteOre;
 import bean.TurnoBean;
 import control.applicativo.CalcolatoreOreSettimanali;
-import control.applicativo.GenerazioneTurniControl;
+import control.applicativo.GenerazioneTurniApplicativo;
 import control.applicativo.GestioneIndisponibilitaControl;
 import control.applicativo.GestioneTurniControl;
 import control.applicativo.LoginControl;
@@ -50,7 +50,7 @@ class GeneratoreTurniTest {
     private static final LocalDate LUNEDI_W2 = LocalDate.of(2026, 11, 30);
 
     private GestioneTurniControl ctrl;
-    private GenerazioneTurniControl genCtrl;
+    private GenerazioneTurniApplicativo genCtrl;
     private GestioneIndisponibilitaControl indCtrl;
     private UtenteDAOMemory utenteDao;
     private TurnoDAOMemory turnoDao;
@@ -66,7 +66,7 @@ class GeneratoreTurniTest {
         EmergenzaDAOMemory emergenzaDao = new EmergenzaDAOMemory();
         NotificaDAOMemory notificaDao = new NotificaDAOMemory();
         ctrl = new GestioneTurniControl(turnoDao, utenteDao, notificaDao);
-        genCtrl = new GenerazioneTurniControl(turnoDao, utenteDao);
+        genCtrl = new GenerazioneTurniApplicativo(turnoDao, utenteDao);
         indCtrl = new GestioneIndisponibilitaControl(emergenzaDao, turnoDao, utenteDao, notificaDao);
         SessionManager.getInstance().impostaSessione(
                 "maestro@frostly.it", LoginControl.RUOLO_MAESTRO, "Stefania Guga");

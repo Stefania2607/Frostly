@@ -134,10 +134,6 @@ public final class AnteprimaTurniView {
                     creaPillola("Mantenuti: " + p.getTurniMantenuti(), "#387548", provenza),
                     creaPillola("Rimossi: -" + p.getTurniRimossi(), "#ad443f", provenza),
                     creaPillola("Scoperti: " + p.getTurniScoperti().size(), p.getTurniScoperti().isEmpty() ? "#16a34a" : "#dc2626", provenza));
-            if (p.getRiepilogoChiusura() != null && !p.getRiepilogoChiusura().isBlank()) {
-                barraRiepilogo.getChildren().add(
-                        creaPillola(p.getRiepilogoChiusura(), p.isCoperturaChiusuraOk() ? "#16a34a" : "#dc2626", provenza));
-            }
 
             // Ore live per dipendente
             DisponibilitaStaffView.popolaPannelloDisponibilita(boxOreDipendenti, p.getRiepiloghiDipendenti(), null);

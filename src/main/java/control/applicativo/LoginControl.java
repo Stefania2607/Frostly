@@ -24,7 +24,7 @@ import util.SessionManager;
  * - la Dependency Injection tramite costruttore per facilitare testing e manutenibilita'.
  *
  * Le operazioni di amministrazione dei dipendenti e gestione notifiche sono delegate
- * rispettivamente a {@link GestioneDipendentiControl} e {@link NotificaControl} (principio SRP).
+ * rispettivamente a {@link GestioneDipendentiApplicativo} e {@link NotificaControl} (principio SRP).
  */
 public class LoginControl {
 
@@ -80,7 +80,7 @@ public class LoginControl {
 
     /**
      * Registrazione pubblica (Sign Up): crea SEMPRE un profilo CLIENTE, qualunque ruolo sia indicato nel bean.
-     * I profili dipendente possono essere creati solo dal Maestro tramite {@link GestioneDipendentiControl}.
+     * I profili dipendente possono essere creati solo dal Maestro tramite {@link GestioneDipendentiApplicativo}.
      */
     public LoginBean registraUtente(LoginBean registrazioneBean) throws FrostlyException {
         if (registrazioneBean == null) {

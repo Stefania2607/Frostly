@@ -4,7 +4,7 @@ import bean.ConfigurazioneNuovoDipendenteBean;
 import bean.DipendenteBean;
 import bean.LoginBean;
 import bean.TurnoBean;
-import control.applicativo.GestioneDipendentiControl;
+import control.applicativo.GestioneDipendentiApplicativo;
 import control.applicativo.GestioneTurniControl;
 import frostly.exception.FrostlyException;
 import java.util.List;
@@ -175,7 +175,7 @@ public class GestioneDipendentiControlGrafico {
     }
 
     public void apriConfigurazioneDipendentePerEmail(String email) {
-        GestioneDipendentiControl dipendentiCtrl = new GestioneDipendentiControl();
+        GestioneDipendentiApplicativo dipendentiCtrl = new GestioneDipendentiApplicativo();
         DipendenteBean dip = dipendentiCtrl.trovaDipendenteBeanPerEmail(email);
         if (dip == null) {
             onEsito.accept("⚠️ Dipendente non trovato: " + email, true);
@@ -201,7 +201,7 @@ public class GestioneDipendentiControlGrafico {
     public void generaPasswordSicura() {
         TextField target = formModerno != null ? formModerno.campoPassword : campoPasswordNuovoDip;
         if (target == null) return;
-        target.setText(new GestioneDipendentiControl().generaPasswordSicura());
+        target.setText(new GestioneDipendentiApplicativo().generaPasswordSicura());
     }
 
     public void creaDipendente() {
@@ -239,7 +239,7 @@ public class GestioneDipendentiControlGrafico {
             }
             cfgBean.setDisponibilitaSerializzata(disponibilitaNuovoDipendenteSerializzata);
 
-            LoginBean creato = new GestioneDipendentiControl().creaProfiloDipendente(nuovo, cfgBean);
+            LoginBean creato = new GestioneDipendentiApplicativo().creaProfiloDipendente(nuovo, cfgBean);
             Integer maxTurni = cfgBean.getMaxTurniSettimanali();
             String infoMax = maxTurni != null ? (" • Max turni: " + maxTurni) : "";
             onEsito.accept("✅ Profilo dipendente creato per " + creato.getNomeCompleto()
@@ -258,7 +258,7 @@ public class GestioneDipendentiControlGrafico {
             onEsito.accept("⚠️ Seleziona prima un dipendente dalla tabella sotto per eliminarlo o disattivarlo.", true);
             return;
         }
-        DipendenteBean target = new GestioneDipendentiControl().trovaDipendenteBeanPerEmail(email.trim());
+        DipendenteBean target = new GestioneDipendentiApplicativo().trovaDipendenteBeanPerEmail(email.trim());
         if (target == null) {
             onEsito.accept("⚠️ Dipendente non trovato: " + email.trim(), true);
             return;
@@ -275,13 +275,13 @@ public class GestioneDipendentiControlGrafico {
                     GestioneDipendentiView.mostraDialogRimozioneDipendente(getOwnerWindow(), dip, nTurni);
 
             if (scelta == GestioneDipendentiView.SceltaRimozione.DISATTIVA) {
-                new GestioneDipendentiControl().impostaStatoAttivoDipendente(dip.getEmail(), false);
+                new GestioneDipendentiApplicativo().impostaStatoAttivoDipendente(dip.getEmail(), false);
                 onEsito.accept("⏸ Account di " + dip.getNome() + " " + dip.getCognome()
                         + " disattivato in sicurezza (storico turni preservato).", false);
                 aggiornaDipendenti();
                 onRichiediAggiornamento.run();
             } else if (scelta == GestioneDipendentiView.SceltaRimozione.ELIMINA) {
-                new GestioneDipendentiControl().eliminaProfiloDipendente(dip.getEmail());
+                new GestioneDipendentiApplicativo().eliminaProfiloDipendente(dip.getEmail());
                 if (formModerno != null) {
                     formModerno.setEmailSelezionata(null);
                 }
@@ -295,7 +295,7 @@ public class GestioneDipendentiControlGrafico {
 
     public void aggiornaDipendenti() {
         if (formModerno != null) {
-            List<DipendenteBean> tutti = new GestioneDipendentiControl().caricaTuttiDipendentiBean();
+            List<DipendenteBean> tutti = new GestioneDipendentiApplicativo().caricaTuttiDipendentiBean();
             GestioneDipendentiView.popolaTabellaPersonale(
                     formModerno,
                     tutti,
@@ -303,7 +303,7 @@ public class GestioneDipendentiControlGrafico {
                     this::confermaEliminaODisattiva);
         }
         if (listaDipendentiStaff != null) {
-            listaDipendentiStaff.getItems().setAll(new GestioneDipendentiControl().elencoDipendenti());
+            listaDipendentiStaff.getItems().setAll(new GestioneDipendentiApplicativo().elencoDipendenti());
         }
     }
 
@@ -327,7 +327,7 @@ public class GestioneDipendentiControlGrafico {
         if (campoOreMinDip != null) campoOreMinDip.clear();
         if (campoOreMaxDip != null) campoOreMaxDip.clear();
 
-        GestioneDipendentiControl dipendentiCtrl = new GestioneDipendentiControl();
+        GestioneDipendentiApplicativo dipendentiCtrl = new GestioneDipendentiApplicativo();
         if (comboDipendenteTurno != null) {
             comboDipendenteTurno.setItems(FXCollections.observableArrayList(dipendentiCtrl.getEmailTuttiDipendenti()));
         }

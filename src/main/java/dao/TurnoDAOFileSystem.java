@@ -17,7 +17,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import model.ConfigurazioneCoperturaFlessibile;
 import model.Dipendente;
 import model.FabbisognoTurno;
 import model.MansioneDipendente;
@@ -26,9 +25,8 @@ import model.Turno;
 
 /**
  * Implementazione File System (CSV) di TurnoDAO per la modalita' FULL.
- * Rende persistenti su file i turni, i fabbisogni settimanali e la configurazione
- * della copertura flessibile; mantiene gli snapshot di annullamento nella cache FULL
- * (separata dall'archivio DEMO).
+ * Rende persistenti su file i turni e i fabbisogni settimanali; mantiene gli snapshot
+ * di annullamento nella cache FULL (separata dall'archivio DEMO).
  */
 public class TurnoDAOFileSystem implements TurnoDAO {
 
@@ -37,7 +35,6 @@ public class TurnoDAOFileSystem implements TurnoDAO {
 
     private final Path csvPath;
     private final Path fabbisogniPath;
-    private final Path coperturaPath;
     private final ArchivioMemoria archivioUtenti;
 
     public TurnoDAOFileSystem() {
@@ -51,7 +48,6 @@ public class TurnoDAOFileSystem implements TurnoDAO {
     TurnoDAOFileSystem(Path csvPath, ArchivioMemoria archivioUtenti) {
         this.csvPath = csvPath != null ? csvPath : Paths.get(DEFAULT_CSV_FILE);
         this.fabbisogniPath = derivaPathAffiancato(this.csvPath, "_fabbisogni.csv");
-        this.coperturaPath = derivaPathAffiancato(this.csvPath, "_copertura.csv");
         this.archivioUtenti = archivioUtenti;
     }
 
@@ -196,41 +192,6 @@ public class TurnoDAOFileSystem implements TurnoDAO {
             scriviTestoAtomico(fabbisogniPath, sb.toString());
         } catch (IOException e) {
             throw new FrostlyException("Impossibile salvare i fabbisogni di copertura dei turni.", e);
-        }
-    }
-
-    @Override
-    public synchronized ConfigurazioneCoperturaFlessibile caricaCoperturaFlessibile() {
-        if (Files.exists(coperturaPath)) {
-            try {
-                String contenuto = Files.readString(coperturaPath, StandardCharsets.UTF_8);
-                ConfigurazioneCoperturaFlessibile cfg = ConfigurazioneCoperturaFlessibile.deserializza(contenuto);
-                if (archivioUtenti != null) {
-                    archivioUtenti.salvaCoperturaFlessibile(cfg);
-                }
-                return cfg;
-            } catch (IOException ignored) {
-                // Ripiega sulla sola cache FULL della sessione, mai sull'archivio DEMO.
-            }
-        }
-        if (archivioUtenti != null) {
-            return archivioUtenti.getCoperturaFlessibile();
-        }
-        return ConfigurazioneCoperturaFlessibile.predefinita();
-    }
-
-    @Override
-    public synchronized void salvaCoperturaFlessibile(ConfigurazioneCoperturaFlessibile configurazione) {
-        if (configurazione == null) {
-            return;
-        }
-        try {
-            scriviTestoAtomico(coperturaPath, configurazione.serializza());
-        } catch (IOException ignored) {
-            // Aggiorna comunque la sola cache FULL della sessione.
-        }
-        if (archivioUtenti != null) {
-            archivioUtenti.salvaCoperturaFlessibile(configurazione);
         }
     }
 

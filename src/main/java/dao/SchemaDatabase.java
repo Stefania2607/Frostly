@@ -66,10 +66,6 @@ public final class SchemaDatabase {
                 + "min_laboratorio INT NOT NULL DEFAULT 0, "
                 + "min_responsabile INT NOT NULL DEFAULT 0)");
 
-        stmt.execute("CREATE TABLE IF NOT EXISTS copertura_flessibile ("
-                + "id INT PRIMARY KEY, "
-                + "config_serializzata VARCHAR(4000) NOT NULL)");
-
         stmt.execute("CREATE TABLE IF NOT EXISTS richieste_indisponibilita ("
                 + "codice_richiesta VARCHAR(32) PRIMARY KEY, "
                 + "email_dipendente VARCHAR(64) NOT NULL, "

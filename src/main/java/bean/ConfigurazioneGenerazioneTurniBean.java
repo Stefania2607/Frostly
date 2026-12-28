@@ -1,32 +1,20 @@
 package bean;
 
 /**
- * Bean (POJO) per lo scambio della configurazione del generatore automatico di turni
+ * Bean per lo scambio della configurazione del generatore automatico di turni
  * tra controller grafico e controller applicativo senza esporre classi del package model.
  */
 public class ConfigurazioneGenerazioneTurniBean {
 
-    private String tipoGenerazione = "STANDARD_CATALOGO";
     private String modalita = "SOLO_SCOPERTI";
     private String priorita = "COPERTURA_PRIORITARIA";
     private int riposoMinimoOre = 11;
-    private int durataMinimaOreFlessibile = 4;
-    private int durataMassimaOreFlessibile = 8;
-    private int incrementoMinutiFlessibile = 60;
     private int maxTurniGiorno = 1;
     private int intervalloPreferitoOre = 12;
     private long seedRigenerazione = 1L;
 
     public ConfigurazioneGenerazioneTurniBean() {
-        // Costruttore vuoto POJO
-    }
-
-    public String getTipoGenerazione() {
-        return tipoGenerazione;
-    }
-
-    public void setTipoGenerazione(String tipoGenerazione) {
-        this.tipoGenerazione = tipoGenerazione;
+        // Costruttore vuoto
     }
 
     public String getModalita() {
@@ -51,30 +39,6 @@ public class ConfigurazioneGenerazioneTurniBean {
 
     public void setRiposoMinimoOre(int riposoMinimoOre) {
         this.riposoMinimoOre = riposoMinimoOre;
-    }
-
-    public int getDurataMinimaOreFlessibile() {
-        return durataMinimaOreFlessibile;
-    }
-
-    public void setDurataMinimaOreFlessibile(int durataMinimaOreFlessibile) {
-        this.durataMinimaOreFlessibile = durataMinimaOreFlessibile;
-    }
-
-    public int getDurataMassimaOreFlessibile() {
-        return durataMassimaOreFlessibile;
-    }
-
-    public void setDurataMassimaOreFlessibile(int durataMassimaOreFlessibile) {
-        this.durataMassimaOreFlessibile = durataMassimaOreFlessibile;
-    }
-
-    public int getIncrementoMinutiFlessibile() {
-        return incrementoMinutiFlessibile;
-    }
-
-    public void setIncrementoMinutiFlessibile(int incrementoMinutiFlessibile) {
-        this.incrementoMinutiFlessibile = incrementoMinutiFlessibile;
     }
 
     public int getMaxTurniGiorno() {

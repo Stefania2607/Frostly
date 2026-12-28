@@ -6,7 +6,6 @@ import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import model.ConfigurazioneCoperturaFlessibile;
 import model.FabbisognoTurno;
 import model.Turno;
 
@@ -45,24 +44,25 @@ public interface TurnoDAO {
     }
 
     default Map<String, FabbisognoTurno> caricaFabbisogni() throws FrostlyException {
-        Map<String, FabbisognoTurno> map = new LinkedHashMap<>();
+        Map<String, FabbisognoTurno> map = new LinkedHashMap<>(); //Creo mappa inizialmente vuota
+        //Scorro tutti i giorni della settimana, g assume ogni volta un giorno differente
+        // DayOfWeek.values() restituisce i giorni della settimana
         for (DayOfWeek g : DayOfWeek.values()) {
-            for (int f = 0; f < 5; f++) {
-                map.put(FabbisognoTurno.chiave(g, f), FabbisognoTurno.predefinito(g, f));
+            for (int f = 0; f < 5; f++) {   //Per ogni giorno scorro le 5 fasce orarie
+                //Creo la chiave identificativa della fascia
+                String chiave = FabbisognoTurno.chiave(g, f);
+
+                //Ottengo l'oggetto con i valori predefiniti
+                FabbisognoTurno valore = FabbisognoTurno.predefinito(g, f);
+
+                //Inserisco la coppia chiave-valore nella mappa
+                map.put(chiave, valore);
             }
         }
         return map;
     }
 
     default void salvaFabbisogni(Map<String, FabbisognoTurno> fabbisogni) throws FrostlyException {
-    }
-
-    default ConfigurazioneCoperturaFlessibile caricaCoperturaFlessibile() {
-        return ConfigurazioneCoperturaFlessibile.predefinita();
-    }
-
-    default void salvaCoperturaFlessibile(ConfigurazioneCoperturaFlessibile configurazione) {
-        // Default no-op: ogni implementazione gestisce il proprio storage isolato.
     }
 
     default void salvaSnapshotSettimana(LocalDate lunediSettimana, List<Turno> snapshot) {

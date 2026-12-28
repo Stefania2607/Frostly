@@ -11,7 +11,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import model.Cliente;
-import model.ConfigurazioneCoperturaFlessibile;
 import model.ConfigurazioneOreDipendente;
 import model.Dipendente;
 import model.DisponibilitaDipendente;
@@ -59,7 +58,6 @@ public class ArchivioMemoria {
 
     // Stato per generazione automatica turni (separato tra istanza DEMO e cache FULL)
     private final Map<LocalDate, List<Turno>> snapshotPianificazioni = new LinkedHashMap<>();
-    private ConfigurazioneCoperturaFlessibile coperturaFlessibile = ConfigurazioneCoperturaFlessibile.predefinita();
 
     //Costruttore
     private ArchivioMemoria(boolean popolaDemo) {
@@ -584,16 +582,6 @@ public class ArchivioMemoria {
         fabbisogniTurni.clear();
         for (Map.Entry<String, FabbisognoTurno> entry : nuovi.entrySet()) {
             fabbisogniTurni.put(entry.getKey(), entry.getValue().copia());
-        }
-    }
-
-    public ConfigurazioneCoperturaFlessibile getCoperturaFlessibile() {
-        return coperturaFlessibile.copia();
-    }
-
-    public void salvaCoperturaFlessibile(ConfigurazioneCoperturaFlessibile nuova) {
-        if (nuova != null) {
-            coperturaFlessibile = nuova.copia();
         }
     }
 
