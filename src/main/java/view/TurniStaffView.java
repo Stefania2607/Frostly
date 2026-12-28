@@ -486,7 +486,7 @@ public final class TurniStaffView {
             return true;
         }
         // Se il turno corrisponde esattamente a un'altra fascia del catalogo, non duplicarlo
-        if (model.DisponibilitaDipendente.identificaIndiceFascia(in, fi) >= 0) {
+        if (isFasciaStandardCatalogo(in, fi)) {
             return false;
         }
         // Turni personalizzati/flessibili: mappatura univoca per ora di inizio (visibili sempre con badge orario)
@@ -500,6 +500,20 @@ public final class TurniStaffView {
             return indiceFascia == 2;
         }
         return indiceFascia == 3;
+    }
+
+    public static boolean isFasciaStandardCatalogo(String inizio, String fine) {
+        if (inizio == null || fine == null) {
+            return false;
+        }
+        String in = inizio.trim();
+        String fi = fine.trim();
+        for (String[] fascia : FASCE_ORARIE) {
+            if (fascia[0].equals(in) && fascia[1].equals(fi)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -527,7 +541,7 @@ public final class TurniStaffView {
                                                         List<TurnoBean> turniAttualiCella,
                                                         List<String> dipendentiFormattati,
                                                         java.util.function.Function<String, EmergenzaBean> cercaEmergenzaPerTurno,
-                                                        java.util.function.Function<String, control.applicativo.CalcolatoreOreSettimanali.AnteprimaAssegnazione> anteprimaProvider,
+                                                        java.util.function.Function<String, bean.AnteprimaAssegnazioneBean> anteprimaProvider,
                                                         Consumer<String> onAssegnaDipendenteEmail,
                                                         Consumer<String> onRimuoviTurnoCodice,
                                                         GestioneEmergenzaCallback onApprovaEmergenza,
@@ -548,7 +562,7 @@ public final class TurniStaffView {
                                                         List<TurnoBean> turniAttualiCella,
                                                         List<String> dipendentiFormattati,
                                                         java.util.function.Function<String, EmergenzaBean> cercaEmergenzaPerTurno,
-                                                        java.util.function.Function<String, control.applicativo.CalcolatoreOreSettimanali.AnteprimaAssegnazione> anteprimaProvider,
+                                                        java.util.function.Function<String, bean.AnteprimaAssegnazioneBean> anteprimaProvider,
                                                         BiConsumer<String, Boolean> onAssegnaDipendenteConBlocco,
                                                         BiConsumer<String, Boolean> onToggleBloccoTurno,
                                                         Consumer<String> onRimuoviTurnoCodice,
@@ -746,37 +760,37 @@ public final class TurniStaffView {
                 return;
             }
             String emailSel = estraiEmail(comboNuovoDip.getValue());
-            control.applicativo.CalcolatoreOreSettimanali.AnteprimaAssegnazione ant = anteprimaProvider.apply(emailSel);
+            bean.AnteprimaAssegnazioneBean ant = anteprimaProvider.apply(emailSel);
             if (ant == null) {
                 lblAnteprima.setVisible(false);
                 lblAnteprima.setManaged(false);
                 return;
             }
-            String att = model.ConfigurazioneOreDipendente.formattaOre(ant.oreAttuali());
-            String dur = model.ConfigurazioneOreDipendente.formattaOre(ant.oreTurno());
-            String ris = model.ConfigurazioneOreDipendente.formattaOre(ant.oreRisultanti());
-            String target = ant.configurazioneOre().getEtichettaObiettivo();
+            String att = bean.RiepilogoOreDipendenteBean.formattaOre(ant.getOreAttuali());
+            String dur = bean.RiepilogoOreDipendenteBean.formattaOre(ant.getOreTurno());
+            String ris = bean.RiepilogoOreDipendenteBean.formattaOre(ant.getOreRisultanti());
+            String target = ant.getEtichettaObiettivo();
             StringBuilder sb = new StringBuilder();
             sb.append("Ore attuali: ").append(att).append(" h  •  Turno: +").append(dur)
               .append(" h  →  Risultanti: ").append(ris).append(" h (Obiettivo: ").append(target).append(")");
-            if (ant.maxTurniSettimanali() != null) {
-                sb.append("  •  Turni: ").append(ant.turniAttuali()).append("/").append(ant.maxTurniSettimanali());
+            if (ant.getMaxTurniSettimanali() != null) {
+                sb.append("  •  Turni: ").append(ant.getTurniAttuali()).append("/").append(ant.getMaxTurniSettimanali());
             }
-            if (ant.superaMaxTurni()) {
-                sb.append("\n⛔ Limite massimo turni raggiunto (").append(ant.turniAttuali())
-                  .append("/").append(ant.maxTurniSettimanali())
+            if (ant.isSuperaMaxTurni()) {
+                sb.append("\n⛔ Limite massimo turni raggiunto (").append(ant.getTurniAttuali())
+                  .append("/").append(ant.getMaxTurniSettimanali())
                   .append("): l'assegnazione non è consentita.");
             }
-            if (ant.superaMassimo()) {
+            if (ant.isSuperaMassimo()) {
                 sb.append("\n⚠️ L'assegnazione comporterebbe il superamento di ")
-                  .append(model.ConfigurazioneOreDipendente.formattaOre(ant.oreEccesso()))
+                  .append(bean.RiepilogoOreDipendenteBean.formattaOre(ant.getOreEccesso()))
                   .append(" h del limite settimanale.");
             }
-            if (ant.avvisoDisponibilita() != null) {
-                sb.append("\n🚫 Disponibilità: ").append(ant.avvisoDisponibilita());
+            if (ant.getAvvisoDisponibilita() != null) {
+                sb.append("\n🚫 Disponibilità: ").append(ant.getAvvisoDisponibilita());
             }
             lblAnteprima.setText(sb.toString());
-            boolean alert = ant.superaMaxTurni() || ant.superaMassimo() || ant.avvisoDisponibilita() != null;
+            boolean alert = ant.isSuperaMaxTurni() || ant.isSuperaMassimo() || ant.getAvvisoDisponibilita() != null;
             lblAnteprima.setStyle(alert
                     ? "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #fca5a5; -fx-background-color: rgba(85,22,28,0.85); -fx-border-color: #ef4444; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 8 10;"
                     : "-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #a7f3d0; -fx-background-color: rgba(22,55,38,0.85); -fx-border-color: #10b981; -fx-border-radius: 8; -fx-background-radius: 8; -fx-padding: 8 10;");
@@ -798,33 +812,33 @@ public final class TurniStaffView {
             if (selezionato != null && onAssegnaDipendenteConBlocco != null) {
                 String emailSel = estraiEmail(selezionato);
                 if (anteprimaProvider != null) {
-                    control.applicativo.CalcolatoreOreSettimanali.AnteprimaAssegnazione ant = anteprimaProvider.apply(emailSel);
-                    if (ant != null && ant.superaMaxTurni()) {
+                    bean.AnteprimaAssegnazioneBean ant = anteprimaProvider.apply(emailSel);
+                    if (ant != null && ant.isSuperaMaxTurni()) {
                         javafx.scene.control.Alert blocco = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.WARNING);
                         blocco.initOwner(dialog);
                         blocco.setTitle("Limite Massimo Turni Raggiunto");
-                        blocco.setHeaderText("Impossibile assegnare un altro turno a " + ant.nomeCompleto());
-                        blocco.setContentText(ant.nomeCompleto() + " ha già raggiunto il limite massimo di "
-                                + ant.maxTurniSettimanali() + " turni settimanali (" + ant.turniAttuali()
-                                + "/" + ant.maxTurniSettimanali() + ").\nModifica il limite nel profilo dipendente se necessario.");
+                        blocco.setHeaderText("Impossibile assegnare un altro turno a " + ant.getNomeCompleto());
+                        blocco.setContentText(ant.getNomeCompleto() + " ha già raggiunto il limite massimo di "
+                                + ant.getMaxTurniSettimanali() + " turni settimanali (" + ant.getTurniAttuali()
+                                + "/" + ant.getMaxTurniSettimanali() + ").\nModifica il limite nel profilo dipendente se necessario.");
                         blocco.showAndWait();
                         return;
                     }
-                    if (ant != null && (ant.superaMassimo() || ant.avvisoDisponibilita() != null)) {
+                    if (ant != null && (ant.isSuperaMassimo() || ant.getAvvisoDisponibilita() != null)) {
                         javafx.scene.control.Alert confirm = new javafx.scene.control.Alert(javafx.scene.control.Alert.AlertType.CONFIRMATION);
                         confirm.initOwner(dialog);
                         confirm.setTitle("Conferma Assegnazione Turno");
-                        confirm.setHeaderText("Attenzione: rilevato vincolo per " + ant.nomeCompleto());
+                        confirm.setHeaderText("Attenzione: rilevato vincolo per " + ant.getNomeCompleto());
                         StringBuilder msg = new StringBuilder();
-                        if (ant.superaMassimo()) {
+                        if (ant.isSuperaMassimo()) {
                             msg.append("L'assegnazione comporterebbe il superamento di ")
-                               .append(model.ConfigurazioneOreDipendente.formattaOre(ant.oreEccesso()))
+                               .append(bean.RiepilogoOreDipendenteBean.formattaOre(ant.getOreEccesso()))
                                .append(" h del limite settimanale (")
-                               .append(model.ConfigurazioneOreDipendente.formattaOre(ant.oreRisultanti()))
-                               .append(" / ").append(ant.configurazioneOre().getEtichettaObiettivo()).append(").\n");
+                               .append(bean.RiepilogoOreDipendenteBean.formattaOre(ant.getOreRisultanti()))
+                               .append(" / ").append(ant.getEtichettaObiettivo()).append(").\n");
                         }
-                        if (ant.avvisoDisponibilita() != null) {
-                            msg.append("Disponibilità incompatibile: ").append(ant.avvisoDisponibilita()).append(".\n");
+                        if (ant.getAvvisoDisponibilita() != null) {
+                            msg.append("Disponibilità incompatibile: ").append(ant.getAvvisoDisponibilita()).append(".\n");
                         }
                         msg.append("\nVuoi confermare comunque l'assegnazione?");
                         confirm.setContentText(msg.toString());

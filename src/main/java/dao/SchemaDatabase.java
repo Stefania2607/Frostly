@@ -66,6 +66,10 @@ public final class SchemaDatabase {
                 + "min_laboratorio INT NOT NULL DEFAULT 0, "
                 + "min_responsabile INT NOT NULL DEFAULT 0)");
 
+        stmt.execute("CREATE TABLE IF NOT EXISTS copertura_flessibile ("
+                + "id INT PRIMARY KEY, "
+                + "config_serializzata VARCHAR(4000) NOT NULL)");
+
         stmt.execute("CREATE TABLE IF NOT EXISTS richieste_indisponibilita ("
                 + "codice_richiesta VARCHAR(32) PRIMARY KEY, "
                 + "email_dipendente VARCHAR(64) NOT NULL, "
@@ -103,7 +107,8 @@ public final class SchemaDatabase {
                 + "data_ritiro VARCHAR(512) NOT NULL, "
                 + "stato VARCHAR(20) NOT NULL, "
                 + "prezzo_totale DOUBLE NOT NULL, "
-                + "descrizione_dettagliata VARCHAR(2000) NOT NULL)");
+                + "descrizione_dettagliata VARCHAR(2000) NOT NULL, "
+                + "data_approvazione VARCHAR(32))");
 
         stmt.execute("CREATE TABLE IF NOT EXISTS notifiche_utenti ("
                 + "email_destinatario VARCHAR(64) NOT NULL, "
@@ -267,6 +272,23 @@ public final class SchemaDatabase {
             stmt.execute("ALTER TABLE ordini_clienti MODIFY COLUMN descrizione_dettagliata VARCHAR(2000) NOT NULL");
         } catch (SQLException ignored) {
             // Se gia' compatibile o non applicabile, prosegue senza bloccare l'avvio
+        }
+        try {
+            boolean haDataApprovazione = false;
+            try (ResultSet rs = stmt.executeQuery("SELECT * FROM ordini_clienti LIMIT 1")) {
+                ResultSetMetaData md = rs.getMetaData();
+                for (int i = 1; i <= md.getColumnCount(); i++) {
+                    if ("data_approvazione".equalsIgnoreCase(md.getColumnName(i))) {
+                        haDataApprovazione = true;
+                        break;
+                    }
+                }
+            }
+            if (!haDataApprovazione) {
+                stmt.execute("ALTER TABLE ordini_clienti ADD COLUMN data_approvazione VARCHAR(32)");
+            }
+        } catch (SQLException ignored) {
+            // Se la colonna esiste gia' o non e' applicabile, prosegue senza bloccare l'avvio
         }
     }
 

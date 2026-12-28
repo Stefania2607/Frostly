@@ -2,7 +2,10 @@ package dao.dbms;
 
 import dao.ArchivioMemoria;
 import dao.ConnectionManager;
+import dao.DAOFactory;
 import dao.EmergenzaDAO;
+import dao.TurnoDAO;
+import dao.UtenteDAO;
 import frostly.exception.FrostlyException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -115,6 +118,11 @@ public class EmergenzaDAODbms implements EmergenzaDAO {
     private void sincronizzaEmergenzeDaDatabase() {
         String sql = "SELECT codice_emergenza, codice_turno, email_richiedente, email_sostituto, motivazione, stato, nota_risposta FROM emergenze";
         try {
+            TurnoDAO turnoDAO = DAOFactory.getTurnoDAO();
+            List<Turno> tuttiTurni = turnoDAO.caricaTuttiTurni();
+            UtenteDAO utenteDAO = DAOFactory.getUtenteDAO();
+            List<Dipendente> tuttiDipendenti = utenteDAO.caricaTuttiDipendenti();
+
             Connection conn = ConnectionManager.getInstance().getConnection();
             try (PreparedStatement stmt = conn.prepareStatement(sql);
                  ResultSet rs = stmt.executeQuery()) {
@@ -129,30 +137,59 @@ public class EmergenzaDAODbms implements EmergenzaDAO {
 
                     Emergenza em = cache.trovaEmergenzaPerCodice(codEm);
                     if (em == null) {
-                        Turno turno = cache.trovaTurnoPerCodice(codTurno);
-                        Dipendente rich = cache.trovaDipendentePerEmail(emailRich);
+                        Turno turno = trovaTurnoPerCodice(tuttiTurni, codTurno);
+                        Dipendente rich = trovaDipendentePerEmail(tuttiDipendenti, emailRich);
                         if (turno != null && rich != null) {
                             em = new Emergenza(codEm, turno, rich, motivo);
                         }
                     }
                     if (em != null) {
-                        applicaStatoEmergenza(em, stato, emailSost, nota);
+                        applicaStatoEmergenza(em, stato, emailSost, nota, tuttiDipendenti);
                         cache.salvaEmergenza(em);
                     }
                 }
             }
         } catch (FrostlyException | SQLException ignored) {
+            // Mantiene i dati della cache se la sincronizzazione non riesce.
         }
     }
 
-    private void applicaStatoEmergenza(Emergenza em, String stato, String emailSost, String nota) {
+    private void applicaStatoEmergenza(Emergenza em,
+                                       String stato,
+                                       String emailSost,
+                                       String nota,
+                                       List<Dipendente> tuttiDipendenti) {
         if ("APPROVATA".equalsIgnoreCase(stato)) {
-            Dipendente sost = cache.trovaDipendentePerEmail(emailSost);
+            Dipendente sost = trovaDipendentePerEmail(tuttiDipendenti, emailSost);
             if (sost != null) {
                 em.approvaConSostituto(sost, nota);
             }
         } else if ("RIFIUTATA".equalsIgnoreCase(stato)) {
             em.rifiuta(nota);
         }
+    }
+
+    private Turno trovaTurnoPerCodice(List<Turno> turni, String codiceTurno) {
+        if (codiceTurno == null) {
+            return null;
+        }
+        for (Turno turno : turni) {
+            if (codiceTurno.equalsIgnoreCase(turno.getCodiceTurno())) {
+                return turno;
+            }
+        }
+        return null;
+    }
+
+    private Dipendente trovaDipendentePerEmail(List<Dipendente> dipendenti, String email) {
+        if (email == null) {
+            return null;
+        }
+        for (Dipendente dip : dipendenti) {
+            if (email.equalsIgnoreCase(dip.getEmail())) {
+                return dip;
+            }
+        }
+        return null;
     }
 }

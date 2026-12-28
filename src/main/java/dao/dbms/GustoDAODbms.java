@@ -52,7 +52,7 @@ public class GustoDAODbms implements GustoDAO {
             iStmt.executeUpdate();
             cache.salvaGustoMenu(gusto);
         } catch (SQLException e) {
-            throw new FrostlyException("Errore JDBC nel salvataggio del gusto nel menu su database.", e);
+            throw new FrostlyException("Impossibile salvare il gusto nel menu.", e);
         }
     }
 
@@ -65,7 +65,7 @@ public class GustoDAODbms implements GustoDAO {
             dStmt.executeUpdate();
             cache.rimuoviGustoMenu(nomeGusto);
         } catch (SQLException e) {
-            throw new FrostlyException("Errore JDBC nella rimozione del gusto dal menu su database.", e);
+            throw new FrostlyException("Impossibile rimuovere il gusto dal menu.", e);
         }
     }
 

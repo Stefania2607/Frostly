@@ -10,7 +10,7 @@ import model.Ingrediente;
  * Classe di supporto applicativo che centralizza la correlazione tra i prodotti del menu
  * e le relative materie prime o giacenze di magazzino.
  * Usata sia da GestioneMenuControl (calcolo disponibilità e porzioni ordinabili)
- * sia da OrdiniControl (scarico e ripristino automatico del magazzino).
+ * sia da MagazzinoControl (scarico e ripristino automatico del magazzino per gli ordini).
  */
 public final class CorrelazioneMagazzino {
 

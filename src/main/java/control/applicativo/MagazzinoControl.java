@@ -8,11 +8,19 @@ import dao.GustoDAO;
 import dao.IngredienteDAO;
 import frostly.exception.DatiNonValidiException;
 import frostly.exception.FrostlyException;
+import frostly.exception.IngredienteEsauritoException;
 import frostly.exception.RisorsaNonTrovataException;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import model.Gusto;
 import model.Ingrediente;
+import model.OrdineCliente;
+import model.VaschettaOrdinata;
 
 /**
  * Controller applicativo dedicato alla gestione delle giacenze di magazzino
@@ -21,6 +29,7 @@ import model.Ingrediente;
 public class MagazzinoControl {
 
     public static final double QUANTITA_RIFORNIMENTO_URGENTE = 5.0;
+    private static final Pattern PATTERN_QUANTITA_RIGA = Pattern.compile("^(\\d+)x\\s+(\\S.*)$");
 
     private final IngredienteDAO ingredienteDAO;
     private final GustoDAO gustoDAO;
@@ -189,5 +198,233 @@ public class MagazzinoControl {
             throw new RisorsaNonTrovataException("Voce '" + nome + "' non trovata nel magazzino.");
         }
         ingredienteDAO.eliminaIngrediente(nome);
+    }
+
+    /**
+     * Verifica in sola lettura che tutte le giacenze necessarie all'ordine siano sufficienti.
+     */
+    public void verificaDisponibilitaScorteOrdine(OrdineCliente ordine) throws FrostlyException {
+        if (ordine == null || ingredienteDAO == null) {
+            return;
+        }
+        Map<Ingrediente, Double> consumiTotali = calcolaConsumiAggregati(ordine);
+        verificaScorteSufficienti(consumiTotali);
+    }
+
+    /**
+     * Scarica in modo atomico tutte le giacenze associate a un ordine.
+     * Se un ingrediente non basta non modifica nulla; se un aggiornamento fallisce a meta'
+     * ciclo ripristina le giacenze gia' scalate prima di rilanciare l'eccezione.
+     */
+    public void scalaGiacenzePerOrdine(OrdineCliente ordine) throws FrostlyException {
+        if (ordine == null || ingredienteDAO == null) {
+            return;
+        }
+        Map<Ingrediente, Double> consumiTotali = calcolaConsumiAggregati(ordine);
+        verificaScorteSufficienti(consumiTotali);
+
+        Map<Ingrediente, Double> scaricati = new LinkedHashMap<>();
+        try {
+            for (Map.Entry<Ingrediente, Double> entry : consumiTotali.entrySet()) {
+                Ingrediente ing = entry.getKey();
+                double quantita = entry.getValue();
+                if (quantita <= 0.0) {
+                    continue;
+                }
+                ing.consuma(quantita);
+                ingredienteDAO.aggiornaIngrediente(ing);
+                scaricati.put(ing, quantita);
+            }
+        } catch (FrostlyException | RuntimeException ex) {
+            for (Map.Entry<Ingrediente, Double> entry : scaricati.entrySet()) {
+                Ingrediente ing = entry.getKey();
+                double quantita = entry.getValue();
+                ing.rifornisci(quantita);
+                try {
+                    ingredienteDAO.aggiornaIngrediente(ing);
+                } catch (RuntimeException ignored) {
+                    // Prosegue il rollback sugli altri ingredienti gia' scaricati
+                }
+            }
+            throw ex;
+        }
+    }
+
+    /**
+     * Ripristina le giacenze precedentemente scaricate per un ordine (es. disdetta o errore di salvataggio).
+     */
+    public void ripristinaGiacenzePerOrdine(OrdineCliente ordine) {
+        if (ordine == null || ingredienteDAO == null) {
+            return;
+        }
+        Map<Ingrediente, Double> consumiTotali = calcolaConsumiAggregati(ordine);
+        for (Map.Entry<Ingrediente, Double> entry : consumiTotali.entrySet()) {
+            Ingrediente ing = entry.getKey();
+            double quantita = entry.getValue();
+            if (quantita <= 0.0) {
+                continue;
+            }
+            ing.rifornisci(quantita);
+            ingredienteDAO.aggiornaIngrediente(ing);
+        }
+    }
+
+    private void verificaScorteSufficienti(Map<Ingrediente, Double> consumiTotali)
+            throws IngredienteEsauritoException {
+        for (Map.Entry<Ingrediente, Double> entry : consumiTotali.entrySet()) {
+            Ingrediente ing = entry.getKey();
+            double richiesto = entry.getValue();
+            if (!ing.haScortaSufficiente(richiesto)) {
+                double mancante = richiesto - ing.getQuantitaDisponibile();
+                throw new IngredienteEsauritoException(ing.getNome(), mancante);
+            }
+        }
+    }
+
+    private Map<Ingrediente, Double> calcolaConsumiAggregati(OrdineCliente ordine) {
+        Map<Ingrediente, Double> totali = new LinkedHashMap<>();
+        if (ordine == null || ingredienteDAO == null) {
+            return totali;
+        }
+
+        if (!ordine.getVaschette().isEmpty()) {
+            for (VaschettaOrdinata vo : ordine.getVaschette()) {
+                if (vo.getPesoKg() > 0.0) {
+                    accumulaConsumiGelato(totali, vo.getGusti(), vo.getPesoKg(),
+                            vo.isConPanna(), vo.isConGranellaBronte());
+                } else {
+                    accumulaConsumiArticoloMenu(totali, vo.getGusti(), vo.getDescrizione(), 1);
+                }
+            }
+        } else if (ordine.getDescrizioneDettagliata() != null && !ordine.getDescrizioneDettagliata().isBlank()) {
+            accumulaConsumiDaDescrizione(totali, ordine);
+        } else if (ordine.getGusto() != null || ordine.getPesoKg() > 0.0) {
+            List<Gusto> gusti = new ArrayList<>();
+            if (ordine.getGusto() != null) {
+                gusti.add(ordine.getGusto());
+            }
+            accumulaConsumiGelato(totali, gusti, ordine.getPesoKg(), false, false);
+        }
+        return totali;
+    }
+
+    private void accumulaConsumiDaDescrizione(Map<Ingrediente, Double> totali, OrdineCliente ordine) {
+        String[] segmenti = ordine.getDescrizioneDettagliata().split("\\|");
+        for (String seg : segmenti) {
+            String testo = seg.trim();
+            if (testo.isEmpty()) {
+                continue;
+            }
+            int quantita = 1;
+            Matcher matcher = PATTERN_QUANTITA_RIGA.matcher(testo);
+            if (matcher.matches()) {
+                quantita = Integer.parseInt(matcher.group(1));
+                testo = matcher.group(2).trim();
+            }
+            String testoLower = testo.toLowerCase(Locale.ROOT);
+            if (testoLower.startsWith("vaschetta")) {
+                double peso = estraiPesoDaDescrizioneVaschetta(testoLower, ordine.getPesoKg());
+                List<Gusto> gusti = new ArrayList<>();
+                if (ordine.getGusto() != null) {
+                    gusti.add(ordine.getGusto());
+                }
+                boolean conPanna = testoLower.contains("panna");
+                boolean conGranella = testoLower.contains("granella");
+                for (int q = 0; q < quantita; q++) {
+                    accumulaConsumiGelato(totali, gusti, peso, conPanna, conGranella);
+                }
+            } else {
+                accumulaConsumiArticoloMenu(totali, null, testo, quantita);
+            }
+        }
+    }
+
+    private double estraiPesoDaDescrizioneVaschetta(String descLower, double pesoDefault) {
+        if (descLower.contains("1000g") || descLower.contains("1 kg") || descLower.contains("1kg")) {
+            return 1.0;
+        }
+        if (descLower.contains("750g")) {
+            return 0.75;
+        }
+        if (descLower.contains("500g")) {
+            return 0.50;
+        }
+        if (descLower.contains("350g")) {
+            return 0.35;
+        }
+        if (pesoDefault > 0.0) {
+            return pesoDefault;
+        }
+        return 0.50;
+    }
+
+    private void accumulaConsumiArticoloMenu(Map<Ingrediente, Double> totali,
+                                             List<Gusto> gusti,
+                                             String descrizione,
+                                             int quantita) {
+        String nomeProdotto = null;
+        String categoria = "";
+        if (gusti != null && !gusti.isEmpty()) {
+            nomeProdotto = gusti.get(0).getNome();
+            categoria = gusti.get(0).getCategoria();
+        }
+        if (nomeProdotto == null && descrizione != null) {
+            int idx = descrizione.indexOf('(');
+            if (idx > 0) {
+                nomeProdotto = descrizione.substring(0, idx).trim();
+            } else {
+                nomeProdotto = descrizione.trim();
+            }
+        }
+        if (nomeProdotto == null || nomeProdotto.isEmpty() || quantita <= 0) {
+            return;
+        }
+
+        Map<String, Double> consumiRicetta = CorrelazioneMagazzino.calcolaConsumoArticolo(nomeProdotto, categoria);
+        for (Map.Entry<String, Double> entry : consumiRicetta.entrySet()) {
+            aggiungiSePresente(totali, entry.getKey(), entry.getValue() * quantita);
+        }
+
+        if (!CorrelazioneMagazzino.isProdottoEspresso(nomeProdotto, categoria)) {
+            Ingrediente ing = ingredienteDAO.trovaIngredientePerNome(nomeProdotto);
+            if (ing == null) {
+                ing = CorrelazioneMagazzino.trovaArticoloDiretto(
+                        ingredienteDAO.caricaTuttiIngredienti(), nomeProdotto);
+            }
+            if (ing != null) {
+                sommaConsumo(totali, ing, 1.0 * quantita);
+            }
+        }
+    }
+
+    private void accumulaConsumiGelato(Map<Ingrediente, Double> totali,
+                                       List<Gusto> gusti,
+                                       double pesoKg,
+                                       boolean conPanna,
+                                       boolean conGranella) {
+        Map<String, Double> consumiGelato = CorrelazioneMagazzino.calcolaConsumoVaschettaGelato(
+                gusti, pesoKg, conPanna, conGranella);
+        for (Map.Entry<String, Double> entry : consumiGelato.entrySet()) {
+            aggiungiSePresente(totali, entry.getKey(), entry.getValue());
+        }
+    }
+
+    private void aggiungiSePresente(Map<Ingrediente, Double> totali, String nomeIngrediente, double quantita) {
+        if (quantita <= 0.0 || ingredienteDAO == null) {
+            return;
+        }
+        Ingrediente ing = ingredienteDAO.trovaIngredientePerNome(nomeIngrediente);
+        if (ing != null) {
+            sommaConsumo(totali, ing, quantita);
+        }
+    }
+
+    private void sommaConsumo(Map<Ingrediente, Double> totali, Ingrediente ing, double quantita) {
+        Double precedente = totali.get(ing);
+        if (precedente == null) {
+            totali.put(ing, quantita);
+        } else {
+            totali.put(ing, precedente + quantita);
+        }
     }
 }

@@ -4,11 +4,11 @@ import bean.PropostaTurniSettimanaBean;
 import bean.TurnoBean;
 import control.applicativo.CalcolatoreOreSettimanali;
 import control.applicativo.CalcolatoreOreSettimanali.RiepilogoCoperturaSettimana;
-import control.applicativo.GestioneTurniEmergenzeControl;
+import control.applicativo.GenerazioneTurniControl;
+import control.applicativo.GestioneTurniControl;
 import control.applicativo.MotoreTurniFlessibili;
 import dao.ArchivioMemoria;
 import dao.TurnoDAOMemory;
-import dao.memoria.EmergenzaDAOMemory;
 import dao.memoria.NotificaDAOMemory;
 import dao.memoria.UtenteDAOMemory;
 import java.time.DayOfWeek;
@@ -42,7 +42,8 @@ class TurniFlessibiliTest {
     private static final LocalDate LUNEDI_W1 = LocalDate.of(2026, 11, 23);
     private static final LocalDate LUNEDI_W2 = LocalDate.of(2026, 11, 30);
 
-    private GestioneTurniEmergenzeControl ctrl;
+    private GestioneTurniControl ctrl;
+    private GenerazioneTurniControl genCtrl;
     private UtenteDAOMemory utenteDao;
 
     @BeforeEach
@@ -52,9 +53,10 @@ class TurniFlessibiliTest {
             demo.eliminaTurno(t.getCodiceTurno());
         }
         utenteDao = new UtenteDAOMemory();
-        ctrl = new GestioneTurniEmergenzeControl(
-                new TurnoDAOMemory(), new EmergenzaDAOMemory(), utenteDao, new NotificaDAOMemory());
-        ctrl.salvaCoperturaFlessibile(ConfigurazioneCoperturaFlessibile.predefinita());
+        TurnoDAOMemory turnoDao = new TurnoDAOMemory();
+        ctrl = new GestioneTurniControl(turnoDao, utenteDao, new NotificaDAOMemory());
+        genCtrl = new GenerazioneTurniControl(turnoDao, utenteDao);
+        genCtrl.salvaCoperturaFlessibile(ConfigurazioneCoperturaFlessibile.predefinita());
     }
 
     private Dipendente creaStaff(String nome, String cognome, String email,
@@ -193,18 +195,18 @@ class TurniFlessibiliTest {
         cfg.setTipoGenerazione(TipoGenerazione.FLESSIBILE);
 
         // 16. La generazione crea solo una bozza: 0 turni ufficiali salvati prima della conferma
-        PropostaTurniSettimanaBean bozza = ctrl.generaPropostaSettimana(LUNEDI_W1, cfg);
+        PropostaTurniSettimanaBean bozza = genCtrl.generaPropostaSettimana(LUNEDI_W1, cfg);
         assertTrue(ctrl.visualizzaTuttiTurni().isEmpty(), "Annullando la bozza i turni ufficiali restano vuoti");
         assertFalse(bozza.getTurniProposti().isEmpty());
 
         // 14 e 20. Modifica manuale in anteprima con ricalcolo live della copertura
         List<TurnoBean> modificati = new ArrayList<>(bozza.getTurniProposti());
         modificati.remove(0);
-        PropostaTurniSettimanaBean rivalutata = ctrl.rivalutaPropostaModificata(bozza, modificati);
+        PropostaTurniSettimanaBean rivalutata = genCtrl.rivalutaPropostaModificata(bozza, modificati);
         assertEquals(bozza.getTurniProposti().size() - 1, rivalutata.getTurniProposti().size());
 
         // 17. Approvazione e salvataggio atomico
-        ctrl.confermaEApplicaProposta(rivalutata);
+        genCtrl.confermaEApplicaProposta(rivalutata);
         assertEquals(rivalutata.getTurniProposti().size(), ctrl.visualizzaTuttiTurni().size());
     }
 

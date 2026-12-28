@@ -2,7 +2,10 @@ package dao.dbms;
 
 import dao.ArchivioMemoria;
 import dao.ConnectionManager;
+import dao.DAOFactory;
+import dao.IngredienteDAO;
 import dao.RichiestaGustoDAO;
+import dao.UtenteDAO;
 import frostly.exception.FrostlyException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -58,6 +61,11 @@ public class RichiestaGustoDAODbms implements RichiestaGustoDAO {
     private void sincronizzaRichiesteGustoDaDatabase() {
         String sql = "SELECT codice_richiesta, email_cliente, nome_gusto, ingrediente_principale, quantita_kg, data_ritiro, note_cliente, stato, risposta_maestro FROM richieste_gusto";
         try {
+            UtenteDAO utenteDAO = DAOFactory.getUtenteDAO();
+            List<Cliente> tuttiClienti = utenteDAO.caricaTuttiClienti();
+            IngredienteDAO ingredienteDAO = DAOFactory.getIngredienteDAO();
+            List<Ingrediente> tuttiIngredienti = ingredienteDAO.caricaTuttiIngredienti();
+
             Connection conn = ConnectionManager.getInstance().getConnection();
             try (PreparedStatement stmt = conn.prepareStatement(sql);
                  ResultSet rs = stmt.executeQuery()) {
@@ -66,17 +74,24 @@ public class RichiestaGustoDAODbms implements RichiestaGustoDAO {
                     RichiestaGustoPersonalizzato req = cache.trovaRichiestaGustoPerCodice(codRich);
                     if (req == null) {
                         String emailCliente = rs.getString("email_cliente");
-                        Cliente cli = cache.trovaClientePerEmail(emailCliente);
+                        Cliente cli = trovaClientePerEmail(tuttiClienti, emailCliente);
                         if (cli == null) {
                             cli = new Cliente("Cliente", emailCliente, emailCliente, "");
                         }
                         String nomeIngr = rs.getString("ingrediente_principale");
-                        Ingrediente ing = cache.trovaIngredientePerNome(nomeIngr);
+                        Ingrediente ing = trovaIngredientePerNome(tuttiIngredienti, nomeIngr);
                         if (ing == null) {
-                            String nomeValido = nomeIngr != null ? nomeIngr : "Ingrediente Speciale";
+                            String nomeValido = "Ingrediente Speciale";
+                            if (nomeIngr != null) {
+                                nomeValido = nomeIngr;
+                            }
                             ing = new Ingrediente(nomeValido, 10.0, 2.0, "Kg");
                         }
                         String note = rs.getString("note_cliente");
+                        String notePulite = "";
+                        if (note != null) {
+                            notePulite = note;
+                        }
                         req = new RichiestaGustoPersonalizzato(
                                 codRich,
                                 cli,
@@ -84,16 +99,45 @@ public class RichiestaGustoDAODbms implements RichiestaGustoDAO {
                                 ing,
                                 rs.getDouble("quantita_kg"),
                                 rs.getString("data_ritiro"),
-                                note != null ? note : "");
+                                notePulite);
                     }
                     String risp = rs.getString("risposta_maestro");
+                    String rispPulita = "";
+                    if (risp != null) {
+                        rispPulita = risp;
+                    }
                     req.setStato(parseStato(rs.getString("stato")));
-                    req.setRispostaMaestro(risp != null ? risp : "");
+                    req.setRispostaMaestro(rispPulita);
                     cache.salvaRichiestaGusto(req);
                 }
             }
         } catch (FrostlyException | SQLException ignored) {
+            // Mantiene i dati della cache se la sincronizzazione non riesce.
         }
+    }
+
+    private Cliente trovaClientePerEmail(List<Cliente> clienti, String email) {
+        if (email == null) {
+            return null;
+        }
+        for (Cliente cli : clienti) {
+            if (email.equalsIgnoreCase(cli.getEmail())) {
+                return cli;
+            }
+        }
+        return null;
+    }
+
+    private Ingrediente trovaIngredientePerNome(List<Ingrediente> ingredienti, String nome) {
+        if (nome == null) {
+            return null;
+        }
+        for (Ingrediente ing : ingredienti) {
+            if (nome.equalsIgnoreCase(ing.getNome())) {
+                return ing;
+            }
+        }
+        return null;
     }
 
     private StatoRichiesta parseStato(String stato) {

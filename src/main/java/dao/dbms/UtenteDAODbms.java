@@ -81,7 +81,7 @@ public class UtenteDAODbms implements UtenteDAO {
             }
             cache.eliminaDipendente(email);
         } catch (SQLException e) {
-            throw new FrostlyException("Errore JDBC nell'eliminazione del dipendente da database.", e);
+            throw new FrostlyException("Impossibile completare l'eliminazione del dipendente.", e);
         }
     }
 
@@ -100,7 +100,7 @@ public class UtenteDAODbms implements UtenteDAO {
             stmt.setString(5, ruolo);
             stmt.executeUpdate();
         } catch (SQLException e) {
-            throw new FrostlyException("Errore JDBC nella registrazione dell'utente su database.", e);
+            throw new FrostlyException("Impossibile completare la registrazione dell'utente.", e);
         }
         cache.registraNuovoUtente(nome, cognome, email, password, ruolo);
     }
@@ -153,8 +153,7 @@ public class UtenteDAODbms implements UtenteDAO {
             conn.commit();
         } catch (SQLException e) {
             eseguiRollbackSicuro(conn);
-            throw new FrostlyException(
-                    "Errore JDBC nella registrazione atomica del dipendente su database.", e);
+            throw new FrostlyException("Impossibile completare la registrazione del dipendente.", e);
         } finally {
             ripristinaAutoCommitSicuro(conn, statoAutoCommitOriginale);
         }
@@ -212,8 +211,7 @@ public class UtenteDAODbms implements UtenteDAO {
             stmt.setString(10, email);
             stmt.executeUpdate();
         } catch (SQLException e) {
-            throw new FrostlyException(
-                    "Errore JDBC nell'aggiornamento configurazione ore/disponibilita' dipendente.", e);
+            throw new FrostlyException("Impossibile salvare la configurazione del dipendente.", e);
         }
         cache.aggiornaConfigurazioneDipendente(
                 email, configurazioneOre, disponibilita, mansioni, attivo, maxTurniSettimanali);

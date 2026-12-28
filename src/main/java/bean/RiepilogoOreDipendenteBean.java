@@ -145,7 +145,29 @@ public class RiepilogoOreDipendenteBean {
         return sb.length() > 0 ? sb.toString() : "ST";
     }
 
+    public boolean isConfigurato() {
+        return configurazioneOre != null && configurazioneOre.isConfigurato();
+    }
+
+    public String getEtichettaObiettivo() {
+        if (configurazioneOre == null) {
+            return "Non configurato";
+        }
+        return configurazioneOre.getEtichettaObiettivo();
+    }
+
+    public String getRiepilogoDisponibilita() {
+        if (disponibilita == null) {
+            return "Sempre disponibile";
+        }
+        return disponibilita.getRiepilogoSintetico();
+    }
+
     public static String formattaOre(double ore) {
-        return ConfigurazioneOreDipendente.formattaOre(ore);
+        double arrotondato = Math.round(ore * 100.0) / 100.0;
+        if (Math.abs(arrotondato - Math.rint(arrotondato)) < 0.005) {
+            return String.valueOf((long) Math.rint(arrotondato));
+        }
+        return String.format(java.util.Locale.ITALIAN, "%.1f", arrotondato);
     }
 }

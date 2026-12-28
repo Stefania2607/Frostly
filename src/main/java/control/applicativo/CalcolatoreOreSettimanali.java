@@ -1,5 +1,6 @@
 package control.applicativo;
 
+import bean.AnteprimaAssegnazioneBean;
 import bean.RiepilogoOreDipendenteBean;
 import bean.RiepilogoOreDipendenteBean.StatoMonteOre;
 import bean.TurnoBean;
@@ -34,24 +35,6 @@ public final class CalcolatoreOreSettimanali {
     private static final double EPSILON = 0.005;
 
     private CalcolatoreOreSettimanali() {
-    }
-
-    /**
-     * Anteprima dell'impatto di una nuova assegnazione di turno su un dipendente.
-     */
-    public record AnteprimaAssegnazione(
-            String email,
-            String nomeCompleto,
-            double oreAttuali,
-            double oreTurno,
-            double oreRisultanti,
-            ConfigurazioneOreDipendente configurazioneOre,
-            boolean superaMassimo,
-            double oreEccesso,
-            String avvisoDisponibilita,
-            int turniAttuali,
-            Integer maxTurniSettimanali,
-            boolean superaMaxTurni) {
     }
 
     /**
@@ -246,12 +229,12 @@ public final class CalcolatoreOreSettimanali {
      * Calcola l'anteprima dell'assegnazione di un turno (ore risultanti, eventuale superamento
      * e verifica disponibilità) prima della conferma da parte del Maestro.
      */
-    public static AnteprimaAssegnazione calcolaAnteprimaAssegnazione(Dipendente dipendente,
-                                                                     List<TurnoBean> tuttiTurni,
-                                                                     LocalDate lunediSettimana,
-                                                                     LocalDate dataTurno,
-                                                                     String oraInizio,
-                                                                     String oraFine) {
+    public static AnteprimaAssegnazioneBean calcolaAnteprimaAssegnazione(Dipendente dipendente,
+                                                                         List<TurnoBean> tuttiTurni,
+                                                                         LocalDate lunediSettimana,
+                                                                         LocalDate dataTurno,
+                                                                         String oraInizio,
+                                                                         String oraFine) {
         double attuali = calcolaOreDipendenteNellaSettimana(dipendente.getEmail(), tuttiTurni, lunediSettimana);
         TurnoBean simulato = new TurnoBean();
         try {
@@ -280,13 +263,13 @@ public final class CalcolatoreOreSettimanali {
         Integer maxTurni = dipendente.getMaxTurniSettimanali();
         boolean superaMaxTurni = maxTurni != null && maxTurni > 0 && (turniAttuali + 1) > maxTurni;
 
-        return new AnteprimaAssegnazione(
+        return new AnteprimaAssegnazioneBean(
                 dipendente.getEmail(),
                 dipendente.getNome() + " " + dipendente.getCognome(),
                 attuali,
                 oreTurno,
                 risultanti,
-                cfg,
+                cfg.getEtichettaObiettivo(),
                 supera,
                 eccesso,
                 avvisoDisp,

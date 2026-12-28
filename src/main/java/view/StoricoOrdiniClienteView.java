@@ -64,9 +64,14 @@ public final class StoricoOrdiniClienteView {
 
                 HBox footer = new HBox(10);
                 footer.setAlignment(Pos.CENTER_LEFT);
-                int numMsg = new control.applicativo.OrdiniControl()
-                        .caricaMessaggiChatOrdine(item.getCodiceOrdine(), item.getEmailCliente()).size();
-                boolean ordineAttivo = control.applicativo.OrdiniControl.isOrdineAttivoPerChatCliente(item);
+                int numMsg = 0;
+                try {
+                    numMsg = new control.applicativo.ChatOrdineControl()
+                            .caricaMessaggiChatOrdine(item.getCodiceOrdine(), item.getEmailCliente()).size();
+                } catch (frostly.exception.FrostlyException ignored) {
+                    // Se non autorizzato o non disponibile, il badge mostra zero messaggi
+                }
+                boolean ordineAttivo = control.applicativo.ChatOrdineControl.isOrdineAttivoPerChatCliente(item);
                 if (ordineAttivo || numMsg > 0) {
                     Button btnChat = new Button(numMsg > 0
                             ? ("💬 Chat Gelateria (" + numMsg + ")")

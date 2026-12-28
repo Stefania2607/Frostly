@@ -1,7 +1,9 @@
 package dao;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import model.ConfigurazioneCoperturaFlessibile;
 import model.FabbisognoTurno;
 import model.Turno;
 
@@ -40,5 +42,30 @@ public class TurnoDAOMemory implements TurnoDAO {
     @Override
     public void salvaFabbisogni(Map<String, FabbisognoTurno> fabbisogni) {
         archivio.salvaFabbisogniTurni(fabbisogni);
+    }
+
+    @Override
+    public ConfigurazioneCoperturaFlessibile caricaCoperturaFlessibile() {
+        return archivio.getCoperturaFlessibile();
+    }
+
+    @Override
+    public void salvaCoperturaFlessibile(ConfigurazioneCoperturaFlessibile configurazione) {
+        archivio.salvaCoperturaFlessibile(configurazione);
+    }
+
+    @Override
+    public void salvaSnapshotSettimana(LocalDate lunediSettimana, List<Turno> snapshot) {
+        archivio.salvaSnapshotSettimana(lunediSettimana, snapshot);
+    }
+
+    @Override
+    public List<Turno> caricaSnapshotSettimana(LocalDate lunediSettimana) {
+        return archivio.caricaSnapshotSettimana(lunediSettimana);
+    }
+
+    @Override
+    public void rimuoviSnapshotSettimana(LocalDate lunediSettimana) {
+        archivio.rimuoviSnapshotSettimana(lunediSettimana);
     }
 }

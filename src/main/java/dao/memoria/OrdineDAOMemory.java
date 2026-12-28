@@ -7,7 +7,7 @@ import java.util.List;
 import model.OrdineCliente;
 
 /**
- * Implementazione in-memory di OrdineDAO.
+ * Implementazione in-memory di OrdineDAO per la modalita' DEMO.
  */
 public class OrdineDAOMemory implements OrdineDAO {
 
@@ -16,6 +16,11 @@ public class OrdineDAOMemory implements OrdineDAO {
     @Override
     public List<OrdineCliente> caricaTuttiOrdini() {
         return new ArrayList<>(archivio.getOrdini());
+    }
+
+    @Override
+    public OrdineCliente trovaOrdinePerCodice(String codiceOrdine) {
+        return archivio.trovaOrdinePerCodice(codiceOrdine);
     }
 
     @Override

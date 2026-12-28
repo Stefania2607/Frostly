@@ -3,6 +3,7 @@ package dao;
 import frostly.exception.DatiNonValidiException;
 import frostly.exception.FrostlyException;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -10,6 +11,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import model.Cliente;
+import model.ConfigurazioneCoperturaFlessibile;
 import model.ConfigurazioneOreDipendente;
 import model.Dipendente;
 import model.DisponibilitaDipendente;
@@ -54,6 +56,10 @@ public class ArchivioMemoria {
     private final List<Notifica> notifiche = new ArrayList<>();
     private final List<Recensione> recensioni = new ArrayList<>();
     private final List<RichiestaIndisponibilita> richiesteIndisponibilita = new ArrayList<>();
+
+    // Stato per generazione automatica turni (separato tra istanza DEMO e cache FULL)
+    private final Map<LocalDate, List<Turno>> snapshotPianificazioni = new LinkedHashMap<>();
+    private ConfigurazioneCoperturaFlessibile coperturaFlessibile = ConfigurazioneCoperturaFlessibile.predefinita();
 
     //Costruttore
     private ArchivioMemoria(boolean popolaDemo) {
@@ -578,6 +584,40 @@ public class ArchivioMemoria {
         fabbisogniTurni.clear();
         for (Map.Entry<String, FabbisognoTurno> entry : nuovi.entrySet()) {
             fabbisogniTurni.put(entry.getKey(), entry.getValue().copia());
+        }
+    }
+
+    public ConfigurazioneCoperturaFlessibile getCoperturaFlessibile() {
+        return coperturaFlessibile.copia();
+    }
+
+    public void salvaCoperturaFlessibile(ConfigurazioneCoperturaFlessibile nuova) {
+        if (nuova != null) {
+            coperturaFlessibile = nuova.copia();
+        }
+    }
+
+    public void salvaSnapshotSettimana(LocalDate lunediSettimana, List<Turno> snapshot) {
+        if (lunediSettimana == null) {
+            return;
+        }
+        if (snapshot == null) {
+            snapshotPianificazioni.put(lunediSettimana, new ArrayList<>());
+        } else {
+            snapshotPianificazioni.put(lunediSettimana, new ArrayList<>(snapshot));
+        }
+    }
+
+    public List<Turno> caricaSnapshotSettimana(LocalDate lunediSettimana) {
+        if (lunediSettimana == null || !snapshotPianificazioni.containsKey(lunediSettimana)) {
+            return null;
+        }
+        return new ArrayList<>(snapshotPianificazioni.get(lunediSettimana));
+    }
+
+    public void rimuoviSnapshotSettimana(LocalDate lunediSettimana) {
+        if (lunediSettimana != null) {
+            snapshotPianificazioni.remove(lunediSettimana);
         }
     }
 

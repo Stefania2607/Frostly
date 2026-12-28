@@ -1,7 +1,8 @@
 package control.grafico;
 
 import bean.EmergenzaBean;
-import control.applicativo.GestioneTurniEmergenzeControl;
+import control.applicativo.GestioneDipendentiControl;
+import control.applicativo.GestioneEmergenzeControl;
 import frostly.exception.FrostlyException;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -67,7 +68,7 @@ public class EmergenzeControlGrafico {
     }
 
     public void inizializza() {
-        GestioneTurniEmergenzeControl turniCtrl = new GestioneTurniEmergenzeControl();
+        GestioneDipendentiControl dipendentiCtrl = new GestioneDipendentiControl();
 
         if (comboMotivazioneRapida != null) {
             comboMotivazioneRapida.setItems(FXCollections.observableArrayList(
@@ -83,7 +84,7 @@ public class EmergenzeControlGrafico {
         }
 
         if (comboSostituto != null) {
-            comboSostituto.setItems(FXCollections.observableArrayList(turniCtrl.getEmailTuttiDipendenti()));
+            comboSostituto.setItems(FXCollections.observableArrayList(dipendentiCtrl.getEmailTuttiDipendenti()));
             comboSostituto.setOnAction(e -> {
                 if (comboSostituto.getValue() != null && campoEmailSostituto != null) {
                     campoEmailSostituto.setText(comboSostituto.getValue());
@@ -125,7 +126,7 @@ public class EmergenzeControlGrafico {
             String motFinale = !motScritto.isEmpty() ? motScritto : (!motRapido.isEmpty() ? motRapido : "Imprevisto personale urgente");
             bean.setMotivazione(motFinale);
 
-            EmergenzaBean creata = new GestioneTurniEmergenzeControl().segnalaEmergenzaTurno(bean);
+            EmergenzaBean creata = new GestioneEmergenzeControl().segnalaEmergenzaTurno(bean);
             onEsito.accept("✅ Emergenza inviata al Maestro! Codice: " + creata.getCodiceEmergenza(), false);
             onRichiediAggiornamento.run();
         } catch (FrostlyException e) {
@@ -138,7 +139,7 @@ public class EmergenzeControlGrafico {
             String cod = campoCodEmergenza != null ? campoCodEmergenza.getText() : "";
             String sost = campoEmailSostituto != null ? campoEmailSostituto.getText() : "";
             String nota = campoNotaMaestro != null ? campoNotaMaestro.getText() : "";
-            new GestioneTurniEmergenzeControl().approvaEmergenzaConSostituto(cod, sost, nota);
+            new GestioneEmergenzeControl().approvaEmergenzaConSostituto(cod, sost, nota);
             onEsito.accept("✅ Emergenza approvata e turno riassegnato al sostituto!", false);
             onRichiediAggiornamento.run();
         } catch (FrostlyException e) {
@@ -150,7 +151,7 @@ public class EmergenzeControlGrafico {
         try {
             String cod = campoCodEmergenza != null ? campoCodEmergenza.getText() : "";
             String nota = campoNotaMaestro != null ? campoNotaMaestro.getText() : "";
-            new GestioneTurniEmergenzeControl().rifiutaEmergenza(cod, nota);
+            new GestioneEmergenzeControl().rifiutaEmergenza(cod, nota);
             onEsito.accept("ℹ️ Emergenza rifiutata e dipendente notificato.", false);
             onRichiediAggiornamento.run();
         } catch (FrostlyException e) {
@@ -158,13 +159,13 @@ public class EmergenzeControlGrafico {
         }
     }
 
-    public int aggiornaListaEmergenze(GestioneTurniEmergenzeControl turniCtrl) {
+    public int aggiornaListaEmergenze(GestioneEmergenzeControl emergenzeCtrl) {
         int emergenzeAttive = 0;
         if (listaEmergenze != null) {
             listaEmergenze.getItems().clear();
             mappaEmergenzeAttive.clear();
         }
-        for (EmergenzaBean e : turniCtrl.visualizzaTutteEmergenze()) {
+        for (EmergenzaBean e : emergenzeCtrl.visualizzaTutteEmergenze()) {
             if (!"IN_ATTESA".equals(e.getStato())) {
                 continue;
             }
@@ -189,7 +190,7 @@ public class EmergenzeControlGrafico {
     private void apriPopupDettaglioEmergenza(EmergenzaBean e) {
         Window owner = (tendinaUrgenze != null && tendinaUrgenze.getScene() != null)
                 ? tendinaUrgenze.getScene().getWindow() : null;
-        List<String> emailDipendenti = new GestioneTurniEmergenzeControl().getEmailTuttiDipendenti();
+        List<String> emailDipendenti = new GestioneDipendentiControl().getEmailTuttiDipendenti();
 
         EmergenzeStaffView.apriPopupDettaglioEmergenza(
                 owner,
@@ -201,7 +202,7 @@ public class EmergenzeControlGrafico {
                             onEsito.accept("⚠️ Seleziona prima un sostituto per riassegnare il turno.", true);
                             return;
                         }
-                        new GestioneTurniEmergenzeControl().approvaEmergenzaConSostituto(
+                        new GestioneEmergenzeControl().approvaEmergenzaConSostituto(
                                 e.getCodiceEmergenza(), sost.trim(), nota);
                         onEsito.accept("✅ Emergenza approvata: Turno " + e.getCodiceTurno() + " riassegnato a " + sost, false);
                         onRichiediAggiornamento.run();
@@ -211,7 +212,7 @@ public class EmergenzeControlGrafico {
                 },
                 nota -> {
                     try {
-                        new GestioneTurniEmergenzeControl().rifiutaEmergenza(e.getCodiceEmergenza(), nota);
+                        new GestioneEmergenzeControl().rifiutaEmergenza(e.getCodiceEmergenza(), nota);
                         onEsito.accept("ℹ️ Emergenza " + e.getCodiceEmergenza() + " rifiutata.", false);
                         onRichiediAggiornamento.run();
                     } catch (FrostlyException ex) {

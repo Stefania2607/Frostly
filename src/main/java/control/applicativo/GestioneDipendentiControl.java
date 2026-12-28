@@ -217,6 +217,22 @@ public class GestioneDipendentiControl {
         return risultato;
     }
 
+    public List<String> getEmailTuttiDipendenti() {
+        List<String> emails = new ArrayList<>();
+        for (Dipendente dipendente : utenteDAO.caricaTuttiDipendenti()) {
+            emails.add(dipendente.getEmail());
+        }
+        return emails;
+    }
+
+    public List<String> getDipendentiFormattati() {
+        List<String> risultato = new ArrayList<>();
+        for (Dipendente dipendente : utenteDAO.caricaTuttiDipendenti()) {
+            risultato.add(dipendente.getNome() + " " + dipendente.getCognome() + " | " + dipendente.getEmail());
+        }
+        return risultato;
+    }
+
     private void verificaAutorizzazioneMaestro(String messaggioErrore) throws OperazioneNonAutorizzataException {
         SessionManager sessione = SessionManager.getInstance();
         String ruoloLoggato = sessione.getRuoloUtenteLoggato();

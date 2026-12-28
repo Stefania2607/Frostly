@@ -751,8 +751,13 @@ public final class OrdiniStaffView {
         Region sp = new Region();
         HBox.setHgrow(sp, Priority.ALWAYS);
 
-        int numMsg = new control.applicativo.OrdiniControl()
-                .caricaMessaggiChatOrdine(item.getCodiceOrdine(), email).size();
+        int numMsg = 0;
+        try {
+            numMsg = new control.applicativo.ChatOrdineControl()
+                    .caricaMessaggiChatOrdine(item.getCodiceOrdine(), email).size();
+        } catch (frostly.exception.FrostlyException ignored) {
+            // Se non autorizzato o non disponibile, il badge mostra zero messaggi
+        }
         Button btnApriChat = new Button(numMsg > 0 ? ("💬 Apri Chat (" + numMsg + ")") : "💬 Apri Chat");
         btnApriChat.setStyle("-fx-background-color: rgba(212, 180, 131, 0.16); -fx-text-fill: #e5c99b; -fx-border-color: rgba(212,180,131,0.40); "
                 + "-fx-border-radius: 8; -fx-background-radius: 8; -fx-font-weight: bold; -fx-font-size: 12.5px; -fx-padding: 6 12; -fx-cursor: hand;");
@@ -764,7 +769,7 @@ public final class OrdiniStaffView {
         btnInvia.setOnAction(e -> {
             try {
                 String operatore = util.SessionManager.getInstance().getNomeUtenteLoggato();
-                new control.applicativo.OrdiniControl().contattaClientePerEmergenzaOrdine(
+                new control.applicativo.ChatOrdineControl().contattaClientePerEmergenzaOrdine(
                         item.getCodiceOrdine(), email, txtMessaggio.getText(), operatore);
                 txtMessaggio.clear();
                 mostraFeedbackContatto(lblStatoInvio, "✅ Avviso urgente inviato nella chat dell'ordine!", false);

@@ -25,7 +25,12 @@ import util.ModalitaEsecuzione;
 import util.SessionManager;
 
 /**
- * Factory Method GoF
+ * Punto di accesso centralizzato per l'istanziazione dei DAO dedicati per entita'.
+ * - Per {@link TurnoDAO} (3 implementazioni: In-Memory, MySQL JDBC, File System CSV)
+ *   delega la creazione a {@link TurnoDAOFactory} (pattern Factory Method, variante
+ *   parametrizzata come nell'esempio del corso ISPW).
+ * - Per gli altri DAO (2 implementazioni: DEMO In-Memory / FULL DBMS)
+ *   fornisce metodi statici in stile Simple Factory.
  */
 public final class DAOFactory {
 
@@ -60,23 +65,15 @@ public final class DAOFactory {
         return isModalitaDemo() ? new UtenteDAOMemory() : new UtenteDAODbms();
     }
 
-    /**
-     * Seleziona il ConcreteCreator corretto della gerarchia GoF Factory Method
-     * per {@link TurnoDAO} in base alla modalita' attiva e alla preferenza di persistenza.
-     */
-    public static TurnoDAOCreator getTurnoDAOCreator() {
+    public static TurnoDAO getTurnoDAO() {
+        TurnoDAOFactory factory = new TurnoDAOFactory();
         if (isModalitaDemo()) {
-            return new TurnoDAOMemoryCreator();
+            return factory.creaTurnoDAOMemory();
         }
         if (usaFileSystemPerTurni) {
-            return new TurnoDAOFileSystemCreator();
+            return factory.creaTurnoDAOFileSystem();
         }
-        return new TurnoDAODbmsCreator();
-    }
-
-    public static TurnoDAO getTurnoDAO() {
-        TurnoDAOCreator creator = getTurnoDAOCreator();
-        return creator.creaTurnoDAO();
+        return factory.creaTurnoDAODbms();
     }
 
     public static EmergenzaDAO getEmergenzaDAO() {

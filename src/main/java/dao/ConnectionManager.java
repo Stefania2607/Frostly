@@ -35,7 +35,7 @@ public class ConnectionManager {
     public Connection getConnection() throws FrostlyException {
         //Se sessionmanager è in modalità DEMO lancia FrostlyException
         if (util.SessionManager.getInstance().getModalita() == util.ModalitaEsecuzione.DEMO) {
-            throw new FrostlyException("Accesso al database non consentito in modalita' DEMO.");
+            throw new FrostlyException("Archivio persistente non disponibile in modalita' DEMO.");
         }
         try {  //Se la connessione è null o si è chiusa, la riapre e poi la restituisce al DAO ConnectionManager
             if (this.connection == null || this.connection.isClosed()) {
@@ -43,7 +43,7 @@ public class ConnectionManager {
             }
             return this.connection;
         } catch (SQLException e) {
-            throw new FrostlyException("Connessione JDBC non disponibile.", e);
+            throw new FrostlyException("Servizio di archiviazione temporaneamente non disponibile.", e);
         }
     }
 
@@ -54,7 +54,7 @@ public class ConnectionManager {
                 props.load(in);
             }
         } catch (IOException e) {
-            throw new FrostlyException("Impossibile leggere il file db.properties.", e);
+            throw new FrostlyException("Configurazione del servizio di archiviazione non leggibile.", e);
         }
 
         Path localProps = Paths.get("db.local.properties");
@@ -74,16 +74,14 @@ public class ConnectionManager {
         }
 
         if (url == null || url.trim().isEmpty()) {
-            throw new FrostlyException("Configurazione database mancante: impostare 'db.url' in db.properties.");
+            throw new FrostlyException("Configurazione del servizio di archiviazione incompleta.");
         }
 
         try {  //Passo concreto per la connessione al DB
             this.connection = DriverManager.getConnection(url, user, pwd);
             SchemaDatabase.inizializzaSchemaEDati(this.connection);
         } catch (SQLException mysqlEx) {
-            throw new FrostlyException(
-                    "Impossibile connettersi al database MySQL configurato (" + url + "): " + mysqlEx.getMessage(),
-                    mysqlEx);
+            throw new FrostlyException("Servizio di archiviazione temporaneamente non raggiungibile.", mysqlEx);
         }
     }
 }

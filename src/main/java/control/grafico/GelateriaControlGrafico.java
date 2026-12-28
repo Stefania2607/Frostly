@@ -8,6 +8,7 @@ import bean.RichiestaGustoBean;
 import bean.VaschettaItemBean;
 import control.applicativo.GestioneMenuControl;
 import control.applicativo.NotificaControl;
+import control.applicativo.ChatOrdineControl;
 import control.applicativo.OrdiniControl;
 import frostly.exception.FrostlyException;
 import java.util.ArrayList;
@@ -446,11 +447,17 @@ public class GelateriaControlGrafico {
         }
         if (listaChatCliente != null) {
             listaChatCliente.getItems().clear();
+            ChatOrdineControl chatCtrl = new ChatOrdineControl();
             int totaleMessaggi = 0;
             for (OrdineBean ob : ordini) {
-                int nMsg = ctrl.caricaMessaggiChatOrdine(ob.getCodiceOrdine(), ob.getEmailCliente()).size();
+                int nMsg = 0;
+                try {
+                    nMsg = chatCtrl.caricaMessaggiChatOrdine(ob.getCodiceOrdine(), ob.getEmailCliente()).size();
+                } catch (FrostlyException ignored) {
+                    // Eventuali ordini non accessibili non incrementano il contatore
+                }
                 totaleMessaggi += nMsg;
-                if (OrdiniControl.isOrdineAttivoPerChatCliente(ob) || nMsg > 0) {
+                if (ChatOrdineControl.isOrdineAttivoPerChatCliente(ob) || nMsg > 0) {
                     listaChatCliente.getItems().add(ob);
                 }
             }

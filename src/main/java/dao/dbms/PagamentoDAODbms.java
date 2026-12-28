@@ -35,7 +35,7 @@ public class PagamentoDAODbms implements PagamentoDAO {
             ps.setString(7, t.getModalitaConsegna());
             ps.executeUpdate();
         } catch (SQLException e) {
-            throw new FrostlyException("Errore JDBC nel salvataggio della transazione di pagamento.", e);
+            throw new FrostlyException("Impossibile registrare la transazione di pagamento.", e);
         }
     }
 
@@ -64,7 +64,7 @@ public class PagamentoDAODbms implements PagamentoDAO {
             }
             return null;
         } catch (SQLException e) {
-            throw new FrostlyException("Errore JDBC nel recupero della transazione di pagamento.", e);
+            throw new FrostlyException("Impossibile recuperare la transazione di pagamento.", e);
         }
     }
 
@@ -94,7 +94,7 @@ public class PagamentoDAODbms implements PagamentoDAO {
             }
             return list;
         } catch (SQLException e) {
-            throw new FrostlyException("Errore JDBC nel recupero delle transazioni del cliente.", e);
+            throw new FrostlyException("Impossibile recuperare lo storico dei pagamenti.", e);
         }
     }
 }

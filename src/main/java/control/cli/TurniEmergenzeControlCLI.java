@@ -3,7 +3,8 @@ package control.cli;
 import bean.EmergenzaBean;
 import bean.IngredienteBean;
 import bean.TurnoBean;
-import control.applicativo.GestioneTurniEmergenzeControl;
+import control.applicativo.GestioneEmergenzeControl;
+import control.applicativo.GestioneTurniControl;
 import control.applicativo.MagazzinoControl;
 import frostly.exception.FrostlyException;
 import java.util.Scanner;
@@ -15,12 +16,14 @@ import java.util.Scanner;
 public class TurniEmergenzeControlCLI {
 
     private final Scanner scanner;
-    private final GestioneTurniEmergenzeControl turniControl;
+    private final GestioneTurniControl turniControl;
+    private final GestioneEmergenzeControl emergenzeControl;
     private final MagazzinoControl magazzinoControl;
 
     public TurniEmergenzeControlCLI(Scanner scanner) {
         this.scanner = scanner;
-        this.turniControl = new GestioneTurniEmergenzeControl();
+        this.turniControl = new GestioneTurniControl();
+        this.emergenzeControl = new GestioneEmergenzeControl();
         this.magazzinoControl = new MagazzinoControl();
     }
 
@@ -45,14 +48,14 @@ public class TurniEmergenzeControlCLI {
     }
 
     public void gestisciEmergenzeMaestro() throws FrostlyException {
-        for (EmergenzaBean e : turniControl.visualizzaTutteEmergenze()) {
+        for (EmergenzaBean e : emergenzeControl.visualizzaTutteEmergenze()) {
             System.out.println(e.getCodiceEmergenza() + " | Turno " + e.getCodiceTurno() + " | Stato: " + e.getStato());
         }
         System.out.print("Codice emergenza da approvare (o INVIO): ");
         String cod = scanner.nextLine().trim();
         if (!cod.isEmpty()) {
             System.out.print("Email sostituto: ");
-            turniControl.approvaEmergenzaConSostituto(cod, scanner.nextLine().trim(), "OK da CLI");
+            emergenzeControl.approvaEmergenzaConSostituto(cod, scanner.nextLine().trim(), "OK da CLI");
             System.out.println("-> Emergenza approvata!");
         }
     }
@@ -76,7 +79,7 @@ public class TurniEmergenzeControlCLI {
         eb.setCodiceTurno(scanner.nextLine().trim());
         System.out.print("Motivazione: ");
         eb.setMotivazione(scanner.nextLine().trim());
-        turniControl.segnalaEmergenzaTurno(eb);
+        emergenzeControl.segnalaEmergenzaTurno(eb);
         System.out.println("-> Emergenza inviata!");
     }
 }

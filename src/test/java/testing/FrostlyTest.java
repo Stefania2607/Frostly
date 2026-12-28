@@ -8,7 +8,7 @@ import bean.TurnoBean;
 import bean.VaschettaItemBean;
 import control.applicativo.GestioneDipendentiControl;
 import control.applicativo.GestioneMenuControl;
-import control.applicativo.GestioneTurniEmergenzeControl;
+import control.applicativo.GestioneTurniControl;
 import control.applicativo.LoginControl;
 import control.applicativo.MagazzinoControl;
 import control.applicativo.NotificaControl;
@@ -127,7 +127,7 @@ class FrostlyTest {
      */
     @Test
     void testConflittoTurnoSollevaTurnoNonDisponibileException() {
-        GestioneTurniEmergenzeControl control = new GestioneTurniEmergenzeControl();
+        GestioneTurniControl control = new GestioneTurniControl();
 
         assertThrows(TurnoNonDisponibileException.class, () -> {
             TurnoBean turnoInConflitto = new TurnoBean();
@@ -241,6 +241,8 @@ class FrostlyTest {
         OrdineBean creato = control.effettuaPreOrdine(ordine);
         assertEquals("IN_ATTESA", creato.getStato());
 
+        SessionManager.getInstance().impostaSessione(
+                "maestro@frostly.it", LoginControl.RUOLO_MAESTRO, "Maestro Gelataio");
         control.confermaOrdine(creato.getCodiceOrdine(), "Maestro Gelataio");
         List<OrdineBean> lista = control.visualizzaOrdiniCliente("elena@cliente.it");
         boolean trovato = lista.stream().anyMatch(o -> o.getCodiceOrdine().equals(creato.getCodiceOrdine()) && "APPROVATA".equals(o.getStato()));
@@ -383,7 +385,7 @@ class FrostlyTest {
      */
     @Test
     void testRobustezzaTurniSenzaDipendente() throws FrostlyException {
-        GestioneTurniEmergenzeControl turniCtrl = new GestioneTurniEmergenzeControl();
+        GestioneTurniControl turniCtrl = new GestioneTurniControl();
         List<TurnoBean> turni = turniCtrl.visualizzaTuttiTurni();
         assertNotNull(turni);
 
@@ -902,6 +904,8 @@ class FrostlyTest {
         assertEquals(acquaPrima, acquaDopo, 0.001);
 
         // 3. Eccezioni specifiche: RisorsaNonTrovataException e OperazioneNonAutorizzataException
+        SessionManager.getInstance().impostaSessione(
+                "maestro@frostly.it", LoginControl.RUOLO_MAESTRO, "Maestro Gelataio");
         assertThrows(RisorsaNonTrovataException.class, () -> ordiniControl.confermaOrdine("ORD-INESISTENTE", "Maestro"));
         SessionManager.getInstance().logout();
         assertThrows(OperazioneNonAutorizzataException.class,
@@ -951,7 +955,12 @@ class FrostlyTest {
     void testModalitaDemoNonApreDatabase() throws FrostlyException {
         SessionManager.getInstance().setModalita(util.ModalitaEsecuzione.DEMO);
         dao.ConnectionManager cm = dao.ConnectionManager.getInstance();
-        assertThrows(FrostlyException.class, cm::getConnection);
+        FrostlyException ex = assertThrows(FrostlyException.class, cm::getConnection);
+        String msg = ex.getMessage().toLowerCase();
+        assertFalse(msg.contains("jdbc"));
+        assertFalse(msg.contains("sql"));
+        assertFalse(msg.contains("mysql"));
+        assertFalse(msg.contains("database"));
     }
 
     @Test

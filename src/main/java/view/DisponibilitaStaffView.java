@@ -1,18 +1,25 @@
 package view;
 
+import bean.DipendenteBean;
 import bean.RiepilogoOreDipendenteBean;
 import bean.RiepilogoOreDipendenteBean.StatoMonteOre;
 import frostly.exception.DatiNonValidiException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.EnumMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import javafx.collections.FXCollections;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
@@ -21,8 +28,10 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
+import javafx.scene.control.Spinner;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -31,18 +40,20 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
-import bean.DipendenteBean;
-import model.ConfigurazioneOreDipendente;
-import model.DisponibilitaDipendente;
-import model.ModalitaMonteOre;
 
 /**
  * Componente View per il pannello laterale "Disponibilità Staff", la barra KPI settimanale
  * e il pop-up di configurazione monte ore e disponibilità dei dipendenti.
+ * Comunica esclusivamente tramite Bean (rispetto rigoroso del BCE).
  */
 public final class DisponibilitaStaffView {
 
     private static final DateTimeFormatter FMT_IT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+    private static final String FASCIA_TUTTO = "TUTTO_IL_GIORNO";
+    private static final String FASCIA_MATTINA = "MATTINA";
+    private static final String FASCIA_POMERIGGIO = "POMERIGGIO";
+    private static final String FASCIA_SERA = "SERA";
+    private static final String FASCIA_NON_DISP = "NON_DISPONIBILE";
 
     private DisponibilitaStaffView() {
     }
@@ -62,7 +73,7 @@ public final class DisponibilitaStaffView {
                 provenza ? "#5e316f" : "#baa487", provenza);
         VBox k2 = creaKpi("👥", "Dipendenti attivi", String.valueOf(dipendentiAttivi),
                 provenza ? "#2e7d32" : "#a7f3d0", provenza);
-        VBox k3 = creaKpi("⏱️", "Ore programmate", ConfigurazioneOreDipendente.formattaOre(oreProgrammate) + " h",
+        VBox k3 = creaKpi("⏱️", "Ore programmate", RiepilogoOreDipendenteBean.formattaOre(oreProgrammate) + " h",
                 provenza ? "#37253d" : "#f5ebe0", provenza);
         VBox k4 = creaKpi(alertAttivi > 0 ? "⚠️" : "✅", "Alert / Limiti", String.valueOf(alertAttivi),
                 alertAttivi > 0 ? (provenza ? "#b91c1c" : "#fca5a5") : (provenza ? "#2e7d32" : "#a7f3d0"), provenza);
@@ -159,7 +170,6 @@ public final class DisponibilitaStaffView {
                   + (onConfiguraDipendente != null ? " -fx-cursor: hand;" : "");
         card.setStyle(stileCardBase);
 
-        // Riga 1: Avatar iniziali + Pallino stato + Nome + tasto Configura
         HBox top = new HBox(5);
         top.setAlignment(Pos.CENTER_LEFT);
 
@@ -193,30 +203,25 @@ public final class DisponibilitaStaffView {
         });
         top.getChildren().addAll(avatar, dot, lblNome, btnCfg);
 
-        // Riga 2: Ore assegnate / Obiettivo compatto
         HBox rigaOre = new HBox(4);
         rigaOre.setAlignment(Pos.CENTER_LEFT);
-        String oreAss = ConfigurazioneOreDipendente.formattaOre(r.getOreAssegnate()) + " h";
+        String oreAss = RiepilogoOreDipendenteBean.formattaOre(r.getOreAssegnate()) + " h";
         Label lblOre = new Label(oreAss);
         lblOre.setMinWidth(Region.USE_PREF_SIZE);
         lblOre.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: " + (provenza ? "#37253d;" : "#ded7cd;"));
         Region sp = new Region();
         HBox.setHgrow(sp, Priority.ALWAYS);
-        Label lblTarget = new Label(r.getConfigurazioneOre().isConfigurato()
-                ? ("/ " + r.getConfigurazioneOre().getEtichettaObiettivo())
-                : "Da config.");
+        Label lblTarget = new Label(r.isConfigurato() ? ("/ " + r.getEtichettaObiettivo()) : "Da config.");
         lblTarget.setMinWidth(Region.USE_PREF_SIZE);
         lblTarget.setStyle("-fx-font-size: 10.5px; -fx-text-fill: " + (provenza ? "#756978;" : "#a89f92;"));
         rigaOre.getChildren().addAll(lblOre, sp, lblTarget);
 
-        // Barra avanzamento sottile
         ProgressBar bar = new ProgressBar(r.getPercentualeProgresso());
         bar.setMaxWidth(Double.MAX_VALUE);
         bar.setPrefHeight(5);
         bar.setMinHeight(5);
         bar.setStyle("-fx-accent: " + coloreStato + ";");
 
-        // Badge stato testuale esplicito e compatto
         Label lblStato = new Label(r.getMessaggioStato());
         lblStato.setWrapText(true);
         lblStato.setStyle("-fx-background-color: " + bgBadgeStato + "; -fx-text-fill: " + testoStatoColor
@@ -224,11 +229,10 @@ public final class DisponibilitaStaffView {
 
         card.getChildren().addAll(top, rigaOre, bar, lblStato);
 
-        // Dettagli secondari nel Tooltip + clic sull'intera card per aprire la configurazione
         String tipText = r.getNomeCompleto()
                 + "\nOre settimana: " + oreAss + " (" + r.getNumeroTurniSettimana() + " turni)"
-                + "\nObiettivo: " + r.getConfigurazioneOre().getEtichettaObiettivo()
-                + "\nDisponibilità: " + r.getDisponibilita().getRiepilogoSintetico()
+                + "\nObiettivo: " + r.getEtichettaObiettivo()
+                + "\nDisponibilità: " + r.getRiepilogoDisponibilita()
                 + (onConfiguraDipendente != null ? "\nClicca per modificare monte ore, tolleranza, mansioni e disponibilità" : "");
         javafx.scene.control.Tooltip.install(card, new javafx.scene.control.Tooltip(tipText));
         if (onConfiguraDipendente != null) {
@@ -238,12 +242,12 @@ public final class DisponibilitaStaffView {
     }
 
     /**
-     * Pop-up modale per configurare Monte Ore (Ore fisse o Intervallo) e Disponibilità settimanale/date
-     * di un dipendente esistente.
+     * Pop-up modale per configurare Monte Ore, Mansioni e Disponibilità di un dipendente esistente,
+     * lavorando esclusivamente sul DipendenteBean.
      */
     public static void apriDialogConfiguraDipendente(Window owner,
                                                      DipendenteBean dipendente,
-                                                     BiConsumer<ConfigurazioneOreDipendente, DisponibilitaDipendente> onSalva) {
+                                                     Consumer<DipendenteBean> onSalva) {
         if (dipendente == null) {
             return;
         }
@@ -315,38 +319,36 @@ public final class DisponibilitaStaffView {
         ((Label) rigaInt.getChildren().get(4)).setStyle("-fx-text-fill: #ded7cd; -fx-font-size: 12px;");
         ((Label) rigaInt.getChildren().get(6)).setStyle("-fx-text-fill: #ded7cd; -fx-font-size: 12px;");
 
-        ConfigurazioneOreDipendente cfgAtt = dipendente.getConfigurazioneOre();
-        if (cfgAtt.getModalita() == ModalitaMonteOre.INTERVALLO) {
+        if (dipendente.isIntervalloOre()) {
             rbIntervallo.setSelected(true);
-            txtMin.setText(ConfigurazioneOreDipendente.formattaOre(cfgAtt.getOreMinime()));
-            txtMax.setText(ConfigurazioneOreDipendente.formattaOre(cfgAtt.getOreMassime()));
-            txtTollSotto.setText(ConfigurazioneOreDipendente.formattaOre(cfgAtt.getTolleranzaSotto()));
-            txtTollSopra.setText(ConfigurazioneOreDipendente.formattaOre(cfgAtt.getTolleranzaSopra()));
+            txtMin.setText(RiepilogoOreDipendenteBean.formattaOre(dipendente.getOreMinime()));
+            txtMax.setText(RiepilogoOreDipendenteBean.formattaOre(dipendente.getOreMassime()));
+            txtTollSotto.setText(RiepilogoOreDipendenteBean.formattaOre(dipendente.getTolleranzaSotto()));
+            txtTollSopra.setText(RiepilogoOreDipendenteBean.formattaOre(dipendente.getTolleranzaSopra()));
         } else {
             rbFisse.setSelected(true);
-            if (cfgAtt.isConfigurato()) {
-                txtFisse.setText(ConfigurazioneOreDipendente.formattaOre(cfgAtt.getOreMassime()));
-                txtTollFisse.setText(ConfigurazioneOreDipendente.formattaOre(cfgAtt.getTolleranzaSopra()));
+            if (dipendente.isOreConfigurate()) {
+                txtFisse.setText(RiepilogoOreDipendenteBean.formattaOre(dipendente.getOreMassime()));
+                txtTollFisse.setText(RiepilogoOreDipendenteBean.formattaOre(dipendente.getTolleranzaSopra()));
             }
         }
 
-        // Mansioni del dipendente
-        javafx.scene.control.CheckBox chkBanco = new javafx.scene.control.CheckBox("Addetto al Banco");
-        chkBanco.setSelected(dipendente.haMansione(model.MansioneDipendente.BANCO));
+        CheckBox chkBanco = new CheckBox("Addetto al Banco");
+        chkBanco.setSelected(dipendente.haMansioneCodice("BANCO"));
         chkBanco.setStyle("-fx-text-fill: #f5ebe0; -fx-font-size: 12px;");
-        javafx.scene.control.CheckBox chkLab = new javafx.scene.control.CheckBox("Laboratorio");
-        chkLab.setSelected(dipendente.haMansione(model.MansioneDipendente.LABORATORIO));
+        CheckBox chkLab = new CheckBox("Laboratorio");
+        chkLab.setSelected(dipendente.haMansioneCodice("LABORATORIO"));
         chkLab.setStyle("-fx-text-fill: #f5ebe0; -fx-font-size: 12px;");
-        javafx.scene.control.CheckBox chkResp = new javafx.scene.control.CheckBox("Responsabile");
-        chkResp.setSelected(dipendente.haMansione(model.MansioneDipendente.RESPONSABILE));
+        CheckBox chkResp = new CheckBox("Responsabile");
+        chkResp.setSelected(dipendente.haMansioneCodice("RESPONSABILE"));
         chkResp.setStyle("-fx-text-fill: #f5ebe0; -fx-font-size: 12px;");
         HBox rigaMansioni = new HBox(12, new Label("Mansioni:"), chkBanco, chkLab, chkResp);
         rigaMansioni.setAlignment(Pos.CENTER_LEFT);
         ((Label) rigaMansioni.getChildren().get(0)).setStyle("-fx-text-fill: #baa487; -fx-font-weight: bold; -fx-font-size: 12px;");
 
-        // Limite massimo turni settimanali (opzionale) + stato account attivo
-        GestioneDipendentiView.ToggleSwitchPill toggleMaxTurni = new GestioneDipendentiView.ToggleSwitchPill(dipendente.hasLimiteMaxTurni());
-        javafx.scene.control.Spinner<Integer> spinMaxTurni = new javafx.scene.control.Spinner<>(
+        GestioneDipendentiView.ToggleSwitchPill toggleMaxTurni =
+                new GestioneDipendentiView.ToggleSwitchPill(dipendente.hasLimiteMaxTurni());
+        Spinner<Integer> spinMaxTurni = new Spinner<>(
                 1, 21, dipendente.hasLimiteMaxTurni() ? dipendente.getMaxTurniSettimanali() : 5);
         spinMaxTurni.setEditable(true);
         spinMaxTurni.setPrefWidth(82);
@@ -356,7 +358,7 @@ public final class DisponibilitaStaffView {
         Label lblMaxT = new Label("Limite max turni/sett. (opz.):");
         lblMaxT.setStyle("-fx-text-fill: #baa487; -fx-font-weight: bold; -fx-font-size: 12px;");
 
-        javafx.scene.control.CheckBox chkAttivo = new javafx.scene.control.CheckBox("Account attivo");
+        CheckBox chkAttivo = new CheckBox("Account attivo");
         chkAttivo.setSelected(dipendente.isAttivo());
         chkAttivo.setStyle("-fx-text-fill: #f5ebe0; -fx-font-size: 12px; -fx-font-weight: bold;");
 
@@ -384,25 +386,18 @@ public final class DisponibilitaStaffView {
         Label lblSezDisp = new Label("2. DISPONIBILITÀ SETTIMANALE E DATE NON DISPONIBILI");
         lblSezDisp.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #baa487;");
 
-        List<String> opzioniFascia = List.of(
-                DisponibilitaDipendente.etichettaFascia(DisponibilitaDipendente.TUTTO_IL_GIORNO),
-                DisponibilitaDipendente.etichettaFascia(DisponibilitaDipendente.MATTINA),
-                DisponibilitaDipendente.etichettaFascia(DisponibilitaDipendente.POMERIGGIO),
-                DisponibilitaDipendente.etichettaFascia(DisponibilitaDipendente.SERA),
-                DisponibilitaDipendente.etichettaFascia(DisponibilitaDipendente.NON_DISPONIBILE)
-        );
+        List<String> opzioniFascia = listaOpzioniFascia();
 
-        DisponibilitaDipendente dispAtt = dipendente.getDisponibilita();
         @SuppressWarnings("unchecked")
         ComboBox<String>[] combosGiorni = new ComboBox[7];
         VBox righeGiorni = new VBox(5);
         for (int i = 0; i < 7; i++) {
             DayOfWeek dow = DayOfWeek.of(i + 1);
-            Label lblG = new Label(DisponibilitaDipendente.nomeGiorno(dow));
+            Label lblG = new Label(nomeGiorno(dow));
             lblG.setMinWidth(95);
             lblG.setStyle("-fx-text-fill: #f5ebe0; -fx-font-weight: bold; -fx-font-size: 12px;");
             ComboBox<String> cb = new ComboBox<>(FXCollections.observableArrayList(opzioniFascia));
-            cb.setValue(DisponibilitaDipendente.etichettaFascia(dispAtt.getFasciaGiorno(dow)));
+            cb.setValue(etichettaFascia(dipendente.getFasciaGiornoCodice(dow)));
             cb.setMaxWidth(Double.MAX_VALUE);
             HBox.setHgrow(cb, Priority.ALWAYS);
             combosGiorni[i] = cb;
@@ -413,7 +408,7 @@ public final class DisponibilitaStaffView {
 
         ListView<LocalDate> listaDateBloccate = new ListView<>();
         listaDateBloccate.setPrefHeight(78);
-        listaDateBloccate.getItems().setAll(dispAtt.getDateNonDisponibili());
+        listaDateBloccate.getItems().setAll(dipendente.getDateNonDisponibili());
         listaDateBloccate.setCellFactory(lv -> new javafx.scene.control.ListCell<>() {
             @Override
             protected void updateItem(LocalDate item, boolean empty) {
@@ -444,25 +439,25 @@ public final class DisponibilitaStaffView {
         HBox rigaDate = new HBox(8, dpBloccata, btnAddData, btnRemData);
         rigaDate.setAlignment(Pos.CENTER_LEFT);
 
-        // Abilitazione fasce del catalogo (es. nuovo assunto solo chiusure 16-00 / 20-00, no pomeriggio pieno)
         Label lblAbilFasce = new Label("3. FASCE ORARIE ABILITATE & TURNI LUNGHI (≥ 8 H)");
         lblAbilFasce.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #baa487;");
-        javafx.scene.control.CheckBox[] chkFasce = new javafx.scene.control.CheckBox[5];
-        javafx.scene.layout.FlowPane flowFasce = new javafx.scene.layout.FlowPane(10, 6);
+        CheckBox[] chkFasce = new CheckBox[5];
+        FlowPane flowFasce = new FlowPane(10, 6);
         for (int f = 0; f < 5; f++) {
-            javafx.scene.control.CheckBox cbF = new javafx.scene.control.CheckBox(DisponibilitaDipendente.nomeFasciaCatalogo(f));
-            cbF.setSelected(dispAtt.isFasciaAbilitata(f));
+            CheckBox cbF = new CheckBox(nomeFasciaCatalogo(f));
+            cbF.setSelected(dipendente.isFasciaAbilitata(f));
             cbF.setStyle("-fx-text-fill: #f5ebe0; -fx-font-size: 11.5px;");
             chkFasce[f] = cbF;
             flowFasce.getChildren().add(cbF);
         }
 
-        GestioneDipendentiView.ToggleSwitchPill toggleMax8h = new GestioneDipendentiView.ToggleSwitchPill(dispAtt.hasLimiteTurniLunghi());
-        javafx.scene.control.Spinner<Integer> spinMax8h = new javafx.scene.control.Spinner<>(
-                0, 7, dispAtt.hasLimiteTurniLunghi() ? dispAtt.getMaxTurniLunghiSettimana() : 1);
+        GestioneDipendentiView.ToggleSwitchPill toggleMax8h =
+                new GestioneDipendentiView.ToggleSwitchPill(dipendente.hasLimiteTurniLunghi());
+        Spinner<Integer> spinMax8h = new Spinner<>(
+                0, 7, dipendente.hasLimiteTurniLunghi() ? dipendente.getMaxTurniLunghiSettimana() : 1);
         spinMax8h.setEditable(true);
         spinMax8h.setPrefWidth(72);
-        spinMax8h.setDisable(!dispAtt.hasLimiteTurniLunghi());
+        spinMax8h.setDisable(!dipendente.hasLimiteTurniLunghi());
         toggleMax8h.setOnCambio(on -> spinMax8h.setDisable(!on));
 
         Label lblMax8h = new Label("Max turni da 8 h/sett. (0 = solo turni corti):");
@@ -489,61 +484,46 @@ public final class DisponibilitaStaffView {
         btnSalva.setStyle("-fx-background-color: linear-gradient(to bottom, #baa487, #8c7355); -fx-text-fill: #141216; -fx-font-weight: bold; -fx-font-size: 13px; -fx-background-radius: 10; -fx-padding: 7 18; -fx-cursor: hand;");
         btnSalva.setOnAction(e -> {
             try {
-                ConfigurazioneOreDipendente nuovaCfg;
                 if (rbFisse.isSelected()) {
                     double ore = parseOreDouble(txtFisse.getText(), "Ore settimanali");
                     double toll = parseTolleranzaOpzionale(txtTollFisse.getText());
-                    nuovaCfg = ConfigurazioneOreDipendente.oreFisse(ore, toll);
+                    dipendente.impostaOreFisse(ore, toll);
                 } else {
                     double min = parseOreDouble(txtMin.getText(), "Minimo ore");
                     double max = parseOreDouble(txtMax.getText(), "Massimo ore");
                     double tollSotto = parseTolleranzaOpzionale(txtTollSotto.getText());
                     double tollSopra = parseTolleranzaOpzionale(txtTollSopra.getText());
-                    nuovaCfg = ConfigurazioneOreDipendente.intervallo(min, max, tollSotto, tollSopra);
+                    dipendente.impostaOreIntervallo(min, max, tollSotto, tollSopra);
                 }
-                java.util.EnumSet<model.MansioneDipendente> mansioniSel = java.util.EnumSet.noneOf(model.MansioneDipendente.class);
-                if (chkBanco.isSelected()) mansioniSel.add(model.MansioneDipendente.BANCO);
-                if (chkLab.isSelected()) mansioniSel.add(model.MansioneDipendente.LABORATORIO);
-                if (chkResp.isSelected()) mansioniSel.add(model.MansioneDipendente.RESPONSABILE);
-                if (mansioniSel.isEmpty()) {
-                    mansioniSel.add(model.MansioneDipendente.BANCO);
+
+                Set<String> mansioniSel = new LinkedHashSet<>();
+                if (chkBanco.isSelected()) {
+                    mansioniSel.add("BANCO");
                 }
-                dipendente.setMansioni(mansioniSel);
+                if (chkLab.isSelected()) {
+                    mansioniSel.add("LABORATORIO");
+                }
+                if (chkResp.isSelected()) {
+                    mansioniSel.add("RESPONSABILE");
+                }
+                dipendente.impostaMansioniCodici(mansioniSel);
                 dipendente.setAttivo(chkAttivo.isSelected());
 
                 if (toggleMaxTurni.isAttivo()) {
-                    String rawSpin = spinMaxTurni.getEditor() != null ? spinMaxTurni.getEditor().getText() : null;
-                    int valMax;
-                    try {
-                        valMax = (rawSpin != null && !rawSpin.trim().isEmpty())
-                                ? Integer.parseInt(rawSpin.trim())
-                                : spinMaxTurni.getValue();
-                    } catch (NumberFormatException ex) {
-                        throw new DatiNonValidiException("Il limite massimo di turni deve essere un numero intero positivo.");
-                    }
-                    if (valMax <= 0) {
-                        throw new DatiNonValidiException("Il limite massimo di turni deve essere un numero intero positivo.");
-                    }
+                    int valMax = parseInteroSpinner(spinMaxTurni, 1,
+                            "Il limite massimo di turni deve essere un numero intero positivo.");
                     dipendente.setMaxTurniSettimanali(valMax);
                 } else {
                     dipendente.setMaxTurniSettimanali(null);
                 }
 
-                DisponibilitaDipendente nuovaDisp = new DisponibilitaDipendente();
+                Map<DayOfWeek, String> fasceGiorni = new EnumMap<>(DayOfWeek.class);
                 for (int i = 0; i < 7; i++) {
-                    nuovaDisp.impostaGiorno(DayOfWeek.of(i + 1),
-                            DisponibilitaDipendente.codiceDaEtichetta(combosGiorni[i].getValue()));
+                    fasceGiorni.put(DayOfWeek.of(i + 1), codiceDaEtichetta(combosGiorni[i].getValue()));
                 }
-                for (LocalDate dt : listaDateBloccate.getItems()) {
-                    nuovaDisp.aggiungiDataIndisponibile(dt);
-                }
-                for (LocalDate dt : dispAtt.getFeriePermessi()) {
-                    nuovaDisp.aggiungiFeriePermesso(dt);
-                }
-                for (java.util.Map.Entry<DayOfWeek, String> ePref : dispAtt.getPreferenzeGiorni().entrySet()) {
-                    nuovaDisp.impostaPreferenzaGiorno(ePref.getKey(), ePref.getValue());
-                }
-                java.util.Set<Integer> fasceSel = new java.util.LinkedHashSet<>();
+                Set<LocalDate> dateBloccate = new LinkedHashSet<>(listaDateBloccate.getItems());
+
+                Set<Integer> fasceSel = new LinkedHashSet<>();
                 for (int f = 0; f < 5; f++) {
                     if (chkFasce[f].isSelected()) {
                         fasceSel.add(f);
@@ -552,27 +532,17 @@ public final class DisponibilitaStaffView {
                 if (fasceSel.isEmpty()) {
                     throw new DatiNonValidiException("Seleziona almeno una fascia oraria abilitata per il dipendente.");
                 }
-                nuovaDisp.setFasceAbilitate(fasceSel);
+
+                Integer maxTurniLunghi = null;
                 if (toggleMax8h.isAttivo()) {
-                    String raw8 = spinMax8h.getEditor() != null ? spinMax8h.getEditor().getText() : null;
-                    int val8;
-                    try {
-                        val8 = (raw8 != null && !raw8.trim().isEmpty())
-                                ? Integer.parseInt(raw8.trim())
-                                : spinMax8h.getValue();
-                    } catch (NumberFormatException ex) {
-                        throw new DatiNonValidiException("Il limite di turni da 8 h deve essere un numero intero (0 o positivo).");
-                    }
-                    if (val8 < 0) {
-                        throw new DatiNonValidiException("Il limite di turni da 8 h non può essere negativo.");
-                    }
-                    nuovaDisp.setMaxTurniLunghiSettimana(val8);
-                } else {
-                    nuovaDisp.setMaxTurniLunghiSettimana(null);
+                    maxTurniLunghi = parseInteroSpinner(spinMax8h, 0,
+                            "Il limite di turni da 8 h deve essere un numero intero (0 o positivo).");
                 }
+
+                dipendente.aggiornaDisponibilita(fasceGiorni, dateBloccate, fasceSel, maxTurniLunghi);
                 popup.close();
                 if (onSalva != null) {
-                    onSalva.accept(nuovaCfg, nuovaDisp);
+                    onSalva.accept(dipendente);
                 }
             } catch (DatiNonValidiException ex) {
                 lblErr.setText("⚠️ " + ex.getMessage());
@@ -598,16 +568,8 @@ public final class DisponibilitaStaffView {
     public static void apriDialogSoloDisponibilitaSerializzata(Window owner,
                                                                String dispSerializzata,
                                                                BiConsumer<String, String> onConferma) {
-        DisponibilitaDipendente corrente = (dispSerializzata != null && !dispSerializzata.isBlank())
-                ? DisponibilitaDipendente.deserializza(dispSerializzata)
-                : DisponibilitaDipendente.tuttoDisponibile();
-        apriDialogSoloDisponibilita(owner, corrente, nuova ->
-                onConferma.accept(nuova.serializza(), nuova.getRiepilogoSintetico()));
-    }
+        DipendenteBean beanTmp = DipendenteBean.daDisponibilitaSerializzata(dispSerializzata);
 
-    public static void apriDialogSoloDisponibilita(Window owner,
-                                                   DisponibilitaDipendente corrente,
-                                                   Consumer<DisponibilitaDipendente> onConferma) {
         Stage popup = new Stage();
         popup.initModality(Modality.APPLICATION_MODAL);
         popup.setTitle("Frostly — Configura Disponibilità Nuovo Dipendente");
@@ -615,7 +577,6 @@ public final class DisponibilitaStaffView {
             popup.initOwner(owner);
         }
 
-        DisponibilitaDipendente dispAtt = corrente != null ? corrente : DisponibilitaDipendente.tuttoDisponibile();
         VBox root = new VBox(10);
         root.setPrefWidth(520);
         root.setStyle("-fx-padding: 18 22; -fx-background-color: #141216; -fx-border-color: rgba(186,164,135,0.4); -fx-border-width: 1;");
@@ -623,24 +584,18 @@ public final class DisponibilitaStaffView {
         Label lblTit = new Label("📅 Disponibilità settimanale e date non disponibili");
         lblTit.setStyle("-fx-font-family: 'Georgia'; -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #f5ebe0;");
 
-        List<String> opzioniFascia = List.of(
-                DisponibilitaDipendente.etichettaFascia(DisponibilitaDipendente.TUTTO_IL_GIORNO),
-                DisponibilitaDipendente.etichettaFascia(DisponibilitaDipendente.MATTINA),
-                DisponibilitaDipendente.etichettaFascia(DisponibilitaDipendente.POMERIGGIO),
-                DisponibilitaDipendente.etichettaFascia(DisponibilitaDipendente.SERA),
-                DisponibilitaDipendente.etichettaFascia(DisponibilitaDipendente.NON_DISPONIBILE)
-        );
+        List<String> opzioniFascia = listaOpzioniFascia();
 
         @SuppressWarnings("unchecked")
         ComboBox<String>[] combos = new ComboBox[7];
         VBox righe = new VBox(6);
         for (int i = 0; i < 7; i++) {
             DayOfWeek dow = DayOfWeek.of(i + 1);
-            Label l = new Label(DisponibilitaDipendente.nomeGiorno(dow));
+            Label l = new Label(nomeGiorno(dow));
             l.setMinWidth(95);
             l.setStyle("-fx-text-fill: #f5ebe0; -fx-font-weight: bold; -fx-font-size: 12px;");
             ComboBox<String> cb = new ComboBox<>(FXCollections.observableArrayList(opzioniFascia));
-            cb.setValue(DisponibilitaDipendente.etichettaFascia(dispAtt.getFasciaGiorno(dow)));
+            cb.setValue(etichettaFascia(beanTmp.getFasciaGiornoCodice(dow)));
             cb.setMaxWidth(Double.MAX_VALUE);
             HBox.setHgrow(cb, Priority.ALWAYS);
             combos[i] = cb;
@@ -651,7 +606,7 @@ public final class DisponibilitaStaffView {
 
         ListView<LocalDate> listaDate = new ListView<>();
         listaDate.setPrefHeight(74);
-        listaDate.getItems().setAll(dispAtt.getDateNonDisponibili());
+        listaDate.getItems().setAll(beanTmp.getDateNonDisponibili());
         listaDate.setCellFactory(lv -> new javafx.scene.control.ListCell<>() {
             @Override
             protected void updateItem(LocalDate item, boolean empty) {
@@ -683,16 +638,15 @@ public final class DisponibilitaStaffView {
         Button btnOk = new Button("✔ Applica disponibilità");
         btnOk.setStyle("-fx-background-color: #baa487; -fx-text-fill: #141312; -fx-font-weight: bold; -fx-padding: 6 16; -fx-background-radius: 10; -fx-cursor: hand;");
         btnOk.setOnAction(e -> {
-            DisponibilitaDipendente nuova = new DisponibilitaDipendente();
+            Map<DayOfWeek, String> fasceGiorni = new EnumMap<>(DayOfWeek.class);
             for (int i = 0; i < 7; i++) {
-                nuova.impostaGiorno(DayOfWeek.of(i + 1), DisponibilitaDipendente.codiceDaEtichetta(combos[i].getValue()));
+                fasceGiorni.put(DayOfWeek.of(i + 1), codiceDaEtichetta(combos[i].getValue()));
             }
-            for (LocalDate dt : listaDate.getItems()) {
-                nuova.aggiungiDataIndisponibile(dt);
-            }
+            Set<LocalDate> dateBloccate = new LinkedHashSet<>(listaDate.getItems());
+            beanTmp.aggiornaDisponibilita(fasceGiorni, dateBloccate, null, null);
             popup.close();
             if (onConferma != null) {
-                onConferma.accept(nuova);
+                onConferma.accept(beanTmp.getDisponibilitaSerializzata(), beanTmp.getRiepilogoDisponibilita());
             }
         });
         footer.getChildren().addAll(btnAnnulla, btnOk);
@@ -729,5 +683,89 @@ public final class DisponibilitaStaffView {
         } catch (NumberFormatException e) {
             throw new DatiNonValidiException("La tolleranza oraria deve essere un numero valido (es. 2 oppure 2,5).");
         }
+    }
+
+    private static int parseInteroSpinner(Spinner<Integer> spinner, int minimo, String messaggioErrore)
+            throws DatiNonValidiException {
+        String raw = spinner.getEditor() != null ? spinner.getEditor().getText() : null;
+        int valore;
+        try {
+            if (raw != null && !raw.trim().isEmpty()) {
+                valore = Integer.parseInt(raw.trim());
+            } else {
+                valore = spinner.getValue();
+            }
+        } catch (NumberFormatException ex) {
+            throw new DatiNonValidiException(messaggioErrore);
+        }
+        if (valore < minimo) {
+            throw new DatiNonValidiException(messaggioErrore);
+        }
+        return valore;
+    }
+
+    private static List<String> listaOpzioniFascia() {
+        return List.of(
+                etichettaFascia(FASCIA_TUTTO),
+                etichettaFascia(FASCIA_MATTINA),
+                etichettaFascia(FASCIA_POMERIGGIO),
+                etichettaFascia(FASCIA_SERA),
+                etichettaFascia(FASCIA_NON_DISP));
+    }
+
+    private static String etichettaFascia(String fascia) {
+        if (fascia == null) {
+            return "Disponibile tutto il giorno";
+        }
+        return switch (fascia.trim().toUpperCase(Locale.ROOT)) {
+            case FASCIA_MATTINA -> "Solo mattina (fino alle 14)";
+            case FASCIA_POMERIGGIO -> "Solo pomeriggio (14–20)";
+            case FASCIA_SERA -> "Solo sera (dalle 20)";
+            case FASCIA_NON_DISP -> "Non disponibile";
+            default -> "Disponibile tutto il giorno";
+        };
+    }
+
+    private static String codiceDaEtichetta(String etichetta) {
+        if (etichetta == null) {
+            return FASCIA_TUTTO;
+        }
+        String s = etichetta.toLowerCase(Locale.ROOT);
+        if (s.contains("non disponibile")) {
+            return FASCIA_NON_DISP;
+        }
+        if (s.contains("mattina")) {
+            return FASCIA_MATTINA;
+        }
+        if (s.contains("pomeriggio")) {
+            return FASCIA_POMERIGGIO;
+        }
+        if (s.contains("sera")) {
+            return FASCIA_SERA;
+        }
+        return FASCIA_TUTTO;
+    }
+
+    private static String nomeFasciaCatalogo(int indiceFascia) {
+        return switch (indiceFascia) {
+            case 0 -> "Mattina (07–14)";
+            case 1 -> "Pomeriggio (14–20)";
+            case 2 -> "Pom./Sera (16–00)";
+            case 3 -> "Serale (20–00)";
+            case 4 -> "Extra Weekend (10–18)";
+            default -> "Fascia";
+        };
+    }
+
+    private static String nomeGiorno(DayOfWeek d) {
+        return switch (d) {
+            case MONDAY -> "Lunedì";
+            case TUESDAY -> "Martedì";
+            case WEDNESDAY -> "Mercoledì";
+            case THURSDAY -> "Giovedì";
+            case FRIDAY -> "Venerdì";
+            case SATURDAY -> "Sabato";
+            case SUNDAY -> "Domenica";
+        };
     }
 }

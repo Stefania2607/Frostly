@@ -5,14 +5,11 @@ import bean.DipendenteBean;
 import bean.LoginBean;
 import bean.TurnoBean;
 import control.applicativo.GestioneDipendentiControl;
-import control.applicativo.GestioneTurniEmergenzeControl;
+import control.applicativo.GestioneTurniControl;
 import frostly.exception.FrostlyException;
 import java.util.List;
 import java.util.function.BiConsumer;
 import javafx.collections.FXCollections;
-import javafx.scene.control.Alert;
-import javafx.scene.control.ButtonBar;
-import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextField;
@@ -184,17 +181,15 @@ public class GestioneDipendentiControlGrafico {
             onEsito.accept("⚠️ Dipendente non trovato: " + email, true);
             return;
         }
-        DisponibilitaStaffView.apriDialogConfiguraDipendente(getOwnerWindow(), dip, (nuovaOre, nuovaDisp) -> {
+        DisponibilitaStaffView.apriDialogConfiguraDipendente(getOwnerWindow(), dip, dipAggiornato -> {
             try {
-                dip.setConfigurazioneOre(nuovaOre);
-                dip.setDisponibilita(nuovaDisp);
-                dipendentiCtrl.aggiornaProfiloDipendente(dip);
+                dipendentiCtrl.aggiornaProfiloDipendente(dipAggiornato);
                 String infoMax = "";
-                if (dip.hasLimiteMaxTurni()) {
-                    infoMax = " • Max turni: " + dip.getMaxTurniSettimanali();
+                if (dipAggiornato.hasLimiteMaxTurni()) {
+                    infoMax = " • Max turni: " + dipAggiornato.getMaxTurniSettimanali();
                 }
-                onEsito.accept("✅ Profilo aggiornato per " + dip.getNome() + " " + dip.getCognome()
-                        + " (" + nuovaOre.getEtichettaObiettivo() + infoMax + ").", false);
+                onEsito.accept("✅ Profilo aggiornato per " + dipAggiornato.getNome() + " " + dipAggiornato.getCognome()
+                        + " (" + dipAggiornato.getEtichettaObiettivoOre() + infoMax + ").", false);
                 aggiornaDipendenti();
                 onRichiediAggiornamento.run();
             } catch (FrostlyException ex) {
@@ -273,7 +268,7 @@ public class GestioneDipendentiControlGrafico {
 
     private void confermaEliminaODisattiva(DipendenteBean dip) {
         try {
-            List<TurnoBean> turniStorici = new GestioneTurniEmergenzeControl().visualizzaTurniDipendente(dip.getEmail());
+            List<TurnoBean> turniStorici = new GestioneTurniControl().visualizzaTurniDipendente(dip.getEmail());
             int nTurni = turniStorici != null ? turniStorici.size() : 0;
 
             GestioneDipendentiView.SceltaRimozione scelta =
@@ -332,12 +327,12 @@ public class GestioneDipendentiControlGrafico {
         if (campoOreMinDip != null) campoOreMinDip.clear();
         if (campoOreMaxDip != null) campoOreMaxDip.clear();
 
-        GestioneTurniEmergenzeControl turniCtrl = new GestioneTurniEmergenzeControl();
+        GestioneDipendentiControl dipendentiCtrl = new GestioneDipendentiControl();
         if (comboDipendenteTurno != null) {
-            comboDipendenteTurno.setItems(FXCollections.observableArrayList(turniCtrl.getEmailTuttiDipendenti()));
+            comboDipendenteTurno.setItems(FXCollections.observableArrayList(dipendentiCtrl.getEmailTuttiDipendenti()));
         }
         if (comboSostituto != null) {
-            comboSostituto.setItems(FXCollections.observableArrayList(turniCtrl.getEmailTuttiDipendenti()));
+            comboSostituto.setItems(FXCollections.observableArrayList(dipendentiCtrl.getEmailTuttiDipendenti()));
         }
         aggiornaDipendenti();
         onRichiediAggiornamento.run();

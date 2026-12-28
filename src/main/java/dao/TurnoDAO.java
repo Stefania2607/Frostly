@@ -2,9 +2,11 @@ package dao;
 
 import frostly.exception.FrostlyException;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import model.ConfigurazioneCoperturaFlessibile;
 import model.FabbisognoTurno;
 import model.Turno;
 
@@ -53,5 +55,25 @@ public interface TurnoDAO {
     }
 
     default void salvaFabbisogni(Map<String, FabbisognoTurno> fabbisogni) throws FrostlyException {
+    }
+
+    default ConfigurazioneCoperturaFlessibile caricaCoperturaFlessibile() {
+        return ConfigurazioneCoperturaFlessibile.predefinita();
+    }
+
+    default void salvaCoperturaFlessibile(ConfigurazioneCoperturaFlessibile configurazione) {
+        // Default no-op: ogni implementazione gestisce il proprio storage isolato.
+    }
+
+    default void salvaSnapshotSettimana(LocalDate lunediSettimana, List<Turno> snapshot) {
+        // Default no-op: ogni implementazione gestisce il proprio storage isolato.
+    }
+
+    default List<Turno> caricaSnapshotSettimana(LocalDate lunediSettimana) {
+        return null;
+    }
+
+    default void rimuoviSnapshotSettimana(LocalDate lunediSettimana) {
+        // Default no-op: ogni implementazione gestisce il proprio storage isolato.
     }
 }

@@ -3,8 +3,11 @@ package control.grafico;
 import bean.IngredienteBean;
 import bean.NotificaBean;
 import bean.OrdineBean;
-import control.applicativo.GestioneTurniEmergenzeControl;
+import control.applicativo.ChatOrdineControl;
+import control.applicativo.GestioneEmergenzeControl;
+import control.applicativo.GestioneTurniControl;
 import control.applicativo.NotificaControl;
+import control.applicativo.OrdiniControl;
 import frostly.exception.FrostlyException;
 import java.util.ArrayList;
 import java.util.List;
@@ -121,6 +124,7 @@ public class TurniControlGrafico {
     private MagazzinoGustiStaffControlGrafico magazzinoGustiHelper;
     private OrdiniStaffControlGrafico ordiniStaffHelper;
     private TurniStaffControlGrafico turniStaffHelper;
+    private GenerazioneTurniControlGrafico generazioneTurniHelper;
     private EmergenzeControlGrafico emergenzeHelper;
     private GestioneDipendentiControlGrafico dipendentiHelper;
     private RecensioniControlGrafico recensioniHelper;
@@ -177,12 +181,18 @@ public class TurniControlGrafico {
         ordiniStaffHelper.inizializza();
 
         turniStaffHelper = new TurniStaffControlGrafico(
-                lblConteggioTurni, lblRiepilogoTurniDipendente, lblTurnoSelezionatoEmergenza,
+                lblConteggioTurni, lblRiepilogoTurniDipendente,
                 listaTurniDipendente, listaTuttiTurni, comboDipendenteTurno, comboGiornoTurno,
-                campoEmailDip, campoGiorno, campoOraInizio, campoOraFine, campoCodiceTurno,
+                campoEmailDip, campoGiorno, campoOraInizio, campoOraFine,
                 this::mostraEsito, this::aggiornaListe);
         turniStaffHelper.legaControlliCalendario(boxCalendarioTurni, datePickerSettimana, lblSettimanaAttiva);
         turniStaffHelper.inizializza();
+
+        generazioneTurniHelper = new GenerazioneTurniControlGrafico(
+                turniStaffHelper::getOwnerWindow,
+                turniStaffHelper::getLunediSettimanaAttiva,
+                this::mostraEsito,
+                this::aggiornaListe);
 
         emergenzeHelper = new EmergenzeControlGrafico(
                 listaEmergenze, comboMotivazioneRapida, comboSostituto,
@@ -312,9 +322,9 @@ public class TurniControlGrafico {
     @FXML public void onClickSettimanaPrecedente() { turniStaffHelper.vaiASettimanaPrecedente(); }
     @FXML public void onClickSettimanaSuccessiva() { turniStaffHelper.vaiASettimanaSuccessiva(); }
     @FXML public void onClickSettimanaCorrente() { turniStaffHelper.vaiASettimanaCorrente(); }
-    @FXML public void onClickGeneraTurniAuto() { turniStaffHelper.apriGeneratoreTurniAutomatico(); }
-    @FXML public void onClickConfiguraFabbisogni() { turniStaffHelper.apriConfigurazioneFabbisogni(); }
-    @FXML public void onClickRipristinaTurni() { turniStaffHelper.ripristinaUltimaPianificazione(); }
+    @FXML public void onClickGeneraTurniAuto() { generazioneTurniHelper.apriGeneratoreTurniAutomatico(); }
+    @FXML public void onClickConfiguraFabbisogni() { generazioneTurniHelper.apriConfigurazioneFabbisogni(); }
+    @FXML public void onClickRipristinaTurni() { generazioneTurniHelper.ripristinaUltimaPianificazione(); }
     @FXML public void onClickRichiediIndisponibilita() { turniStaffHelper.apriRichiestaIndisponibilitaDipendente(util.SessionManager.getInstance().getEmailUtenteLoggato()); }
     @FXML public void onClickGestisciPermessi() { turniStaffHelper.apriGestionePermessiMaestro(); }
 
@@ -391,12 +401,18 @@ public class TurniControlGrafico {
 
     private void aggiornaChatMaestro() {
         if (listaChatMaestro == null) return;
-        control.applicativo.OrdiniControl ctrl = new control.applicativo.OrdiniControl();
+        OrdiniControl ctrl = new OrdiniControl();
+        ChatOrdineControl chatCtrl = new ChatOrdineControl();
         List<OrdineBean> tutti = new ArrayList<>(ctrl.visualizzaTuttiOrdini());
         java.util.Map<String, Integer> conteggi = new java.util.HashMap<>();
         int totaleMessaggi = 0;
         for (OrdineBean ob : tutti) {
-            int n = ctrl.caricaMessaggiChatOrdine(ob.getCodiceOrdine(), ob.getEmailCliente()).size();
+            int n = 0;
+            try {
+                n = chatCtrl.caricaMessaggiChatOrdine(ob.getCodiceOrdine(), ob.getEmailCliente()).size();
+            } catch (FrostlyException ignored) {
+                // Eventuali chat non accessibili restano a zero nel riepilogo
+            }
             conteggi.put(ob.getCodiceOrdine(), n);
             totaleMessaggi += n;
         }
@@ -411,7 +427,7 @@ public class TurniControlGrafico {
         listaChatMaestro.getItems().clear();
         for (OrdineBean ob : tutti) {
             int n = conteggi.getOrDefault(ob.getCodiceOrdine(), 0);
-            if (n > 0 || control.applicativo.OrdiniControl.isOrdineAttivoPerChatCliente(ob)) {
+            if (n > 0 || ChatOrdineControl.isOrdineAttivoPerChatCliente(ob)) {
                 listaChatMaestro.getItems().add(ob);
             }
         }
@@ -439,11 +455,12 @@ public class TurniControlGrafico {
     }
 
     private void aggiornaListe() {
-        GestioneTurniEmergenzeControl turniCtrl = new GestioneTurniEmergenzeControl();
+        GestioneTurniControl turniCtrl = new GestioneTurniControl();
+        GestioneEmergenzeControl emergenzeCtrl = new GestioneEmergenzeControl();
         String emailUtente = SessionManager.getInstance().getEmailUtenteLoggato();
 
         turniStaffHelper.aggiornaListeTurni(turniCtrl, emailUtente);
-        int emergenzeAttive = emergenzeHelper.aggiornaListaEmergenze(turniCtrl);
+        int emergenzeAttive = emergenzeHelper.aggiornaListaEmergenze(emergenzeCtrl);
         int scorteUrgenti = magazzinoGustiHelper != null ? magazzinoGustiHelper.aggiornaMagazzinoERichieste() : 0;
         if (catalogoMenuHelper != null) {
             catalogoMenuHelper.aggiornaCatalogo();

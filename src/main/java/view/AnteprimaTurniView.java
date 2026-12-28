@@ -1,7 +1,6 @@
 package view;
 
 import bean.PropostaTurniSettimanaBean;
-import bean.RiepilogoOreDipendenteBean;
 import bean.TurnoBean;
 import control.applicativo.CalcolatoreOreSettimanali;
 import java.time.LocalDate;
@@ -10,6 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -26,7 +26,7 @@ import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
 import bean.DipendenteBean;
-import model.ConfigurazioneOreDipendente;
+import bean.RiepilogoOreDipendenteBean;
 
 /**
  * Finestra di anteprima obbligatoria della pianificazione generata automaticamente.
@@ -45,7 +45,7 @@ public final class AnteprimaTurniView {
                                      List<DipendenteBean> dipendenti,
                                      Supplier<PropostaTurniSettimanaBean> onRigenera,
                                      Function<List<TurnoBean>, PropostaTurniSettimanaBean> onRivalutaModifica,
-                                     Consumer<PropostaTurniSettimanaBean> onConfermaSalva) {
+                                     Predicate<PropostaTurniSettimanaBean> onConfermaSalva) {
         if (propostaIniziale == null) {
             return;
         }
@@ -251,10 +251,13 @@ public final class AnteprimaTurniView {
                     return;
                 }
             }
+            boolean salvato = true;
             if (onConfermaSalva != null) {
-                onConfermaSalva.accept(scelta);
+                salvato = onConfermaSalva.test(scelta);
             }
-            popup.close();
+            if (salvato) {
+                popup.close();
+            }
         });
 
         Region spFooter = new Region();
@@ -316,8 +319,8 @@ public final class AnteprimaTurniView {
                     double ore = CalcolatoreOreSettimanali.calcolaOreDipendenteNellaSettimana(
                             d.getEmail(), listaProposti, proposta.getLunediSettimana());
                     String info = d.getEmail() + " — " + d.getNome() + " " + d.getCognome()
-                            + " (" + ConfigurazioneOreDipendente.formattaOre(ore) + " / "
-                            + d.getConfigurazioneOre().getEtichettaObiettivo() + ")";
+                            + " (" + RiepilogoOreDipendenteBean.formattaOre(ore) + " / "
+                            + d.getEtichettaObiettivoOre() + ")";
                     comboDip.getItems().add(info);
                 }
             }
@@ -486,7 +489,7 @@ public final class AnteprimaTurniView {
             target.setStato("PIANIFICATO");
             target.setBloccato(chkBlocca.isSelected());
             target.setGeneratoAutomaticamente(false);
-            target.setPersonalizzato(model.DisponibilitaDipendente.identificaIndiceFascia(ini, fin) < 0);
+            target.setPersonalizzato(!TurniStaffView.isFasciaStandardCatalogo(ini, fin));
             target.setPausaMinuti(pausa);
             if (turnoInModifica[0] == null) {
                 listaProposti.add(target);

@@ -1,6 +1,7 @@
 package bean;
 
 import frostly.exception.DatiNonValidiException;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -22,6 +23,7 @@ public class OrdineBean {
     private String descrizioneCompleta;
     private double prezzoTotale;
     private String stato;
+    private LocalDateTime dataApprovazione;
     private final List<VaschettaItemBean> vaschette = new ArrayList<>();
 
     public OrdineBean() {
@@ -172,7 +174,23 @@ public class OrdineBean {
     }
 
     public static String pulisciDescrizione(String raw) {
-        return model.OrdineCliente.pulisciDescrizione(raw);
+        if (raw == null || raw.trim().isEmpty()) {
+            return raw;
+        }
+        String[] pezzi = raw.split(" \\| ");
+        StringBuilder sb = new StringBuilder();
+        for (String p : pezzi) {
+            String pTrim = p.trim();
+            if (pTrim.isEmpty()) {
+                continue;
+            }
+            String pClean = pTrim.replaceFirst("^[Vv]aschetta #\\d+:\\s*", "");
+            if (sb.length() > 0) {
+                sb.append(" | ");
+            }
+            sb.append(pClean);
+        }
+        return sb.toString();
     }
 
     public double getPrezzoTotale() {
@@ -189,5 +207,13 @@ public class OrdineBean {
 
     public void setStato(String stato) {
         this.stato = stato;
+    }
+
+    public LocalDateTime getDataApprovazione() {
+        return dataApprovazione;
+    }
+
+    public void setDataApprovazione(LocalDateTime dataApprovazione) {
+        this.dataApprovazione = dataApprovazione;
     }
 }

@@ -1,5 +1,6 @@
 package model;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -19,6 +20,7 @@ public class OrdineCliente {
     private double prezzoTotale;
     private final List<VaschettaOrdinata> vaschette = new ArrayList<>();
     private String descrizioneDettagliata;
+    private LocalDateTime dataApprovazione;
 
     public OrdineCliente(String codiceOrdine, Cliente cliente, Gusto gusto, double pesoKg, String dataRitiro) {
         this.codiceOrdine = codiceOrdine;
@@ -159,5 +161,13 @@ public class OrdineCliente {
 
     public void setDescrizioneDettagliata(String desc) {
         this.descrizioneDettagliata = desc;
+    }
+
+    public LocalDateTime getDataApprovazione() {
+        return dataApprovazione;
+    }
+
+    public void setDataApprovazione(LocalDateTime dataApprovazione) {
+        this.dataApprovazione = dataApprovazione;
     }
 }

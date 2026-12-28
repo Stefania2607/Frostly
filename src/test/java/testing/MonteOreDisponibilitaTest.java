@@ -2,6 +2,7 @@ package testing;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import bean.AnteprimaAssegnazioneBean;
 import bean.ConfigurazioneNuovoDipendenteBean;
 import bean.DipendenteBean;
 import bean.LoginBean;
@@ -10,7 +11,7 @@ import bean.RiepilogoOreDipendenteBean.StatoMonteOre;
 import bean.TurnoBean;
 import control.applicativo.CalcolatoreOreSettimanali;
 import control.applicativo.GestioneDipendentiControl;
-import control.applicativo.GestioneTurniEmergenzeControl;
+import control.applicativo.GestioneTurniControl;
 import control.applicativo.LoginControl;
 import frostly.exception.DatiNonValidiException;
 import frostly.exception.FrostlyException;
@@ -112,8 +113,8 @@ class MonteOreDisponibilitaTest {
 
     @Test
     void test04EliminazioneTurnoAggiornaConteggio() throws FrostlyException {
-        GestioneTurniEmergenzeControl ctrl = new GestioneTurniEmergenzeControl();
-        List<String> emails = ctrl.getEmailTuttiDipendenti();
+        GestioneTurniControl ctrl = new GestioneTurniControl();
+        List<String> emails = new GestioneDipendentiControl().getEmailTuttiDipendenti();
         assertFalse(emails.isEmpty());
         String email = emails.get(0);
 
@@ -139,8 +140,8 @@ class MonteOreDisponibilitaTest {
 
     @Test
     void test05ModificaOrariTurnoRicalcolaOre() throws FrostlyException {
-        GestioneTurniEmergenzeControl ctrl = new GestioneTurniEmergenzeControl();
-        String email = ctrl.getEmailTuttiDipendenti().get(0);
+        GestioneTurniControl ctrl = new GestioneTurniControl();
+        String email = new GestioneDipendentiControl().getEmailTuttiDipendenti().get(0);
 
         TurnoBean nuovo = new TurnoBean();
         nuovo.setEmailDipendente(email);
@@ -186,13 +187,13 @@ class MonteOreDisponibilitaTest {
                 creaTurno("T-8C", d.getEmail(), "Mer 25/11/2026", "08:00", "20:00", "PUBBLICATO")
         );
 
-        CalcolatoreOreSettimanali.AnteprimaAssegnazione ant = CalcolatoreOreSettimanali.calcolaAnteprimaAssegnazione(
+        AnteprimaAssegnazioneBean ant = CalcolatoreOreSettimanali.calcolaAnteprimaAssegnazione(
                 d, turni, LUNEDI_SETT1, LocalDate.of(2026, 11, 26), "08:00", "16:00");
-        assertEquals(36.0, ant.oreAttuali(), 0.01);
-        assertEquals(8.0, ant.oreTurno(), 0.01);
-        assertEquals(44.0, ant.oreRisultanti(), 0.01);
-        assertTrue(ant.superaMassimo());
-        assertEquals(4.0, ant.oreEccesso(), 0.01);
+        assertEquals(36.0, ant.getOreAttuali(), 0.01);
+        assertEquals(8.0, ant.getOreTurno(), 0.01);
+        assertEquals(44.0, ant.getOreRisultanti(), 0.01);
+        assertTrue(ant.isSuperaMassimo());
+        assertEquals(4.0, ant.getOreEccesso(), 0.01);
     }
 
     @Test

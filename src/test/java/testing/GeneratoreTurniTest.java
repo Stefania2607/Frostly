@@ -1,11 +1,15 @@
 package testing;
 
 import bean.PropostaTurniSettimanaBean;
+import bean.RichiestaIndisponibilitaBean;
 import bean.RiepilogoOreDipendenteBean;
 import bean.RiepilogoOreDipendenteBean.StatoMonteOre;
 import bean.TurnoBean;
 import control.applicativo.CalcolatoreOreSettimanali;
-import control.applicativo.GestioneTurniEmergenzeControl;
+import control.applicativo.GenerazioneTurniControl;
+import control.applicativo.GestioneIndisponibilitaControl;
+import control.applicativo.GestioneTurniControl;
+import control.applicativo.LoginControl;
 import control.applicativo.MotorePianificazioneTurni;
 import dao.ArchivioMemoria;
 import dao.TurnoDAOMemory;
@@ -30,6 +34,7 @@ import model.FabbisognoTurno;
 import model.MansioneDipendente;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import util.SessionManager;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -44,7 +49,9 @@ class GeneratoreTurniTest {
     private static final LocalDate LUNEDI_W1 = LocalDate.of(2026, 11, 23);
     private static final LocalDate LUNEDI_W2 = LocalDate.of(2026, 11, 30);
 
-    private GestioneTurniEmergenzeControl ctrl;
+    private GestioneTurniControl ctrl;
+    private GenerazioneTurniControl genCtrl;
+    private GestioneIndisponibilitaControl indCtrl;
     private UtenteDAOMemory utenteDao;
     private TurnoDAOMemory turnoDao;
 
@@ -56,7 +63,13 @@ class GeneratoreTurniTest {
         }
         utenteDao = new UtenteDAOMemory();
         turnoDao = new TurnoDAOMemory();
-        ctrl = new GestioneTurniEmergenzeControl(turnoDao, new EmergenzaDAOMemory(), utenteDao, new NotificaDAOMemory());
+        EmergenzaDAOMemory emergenzaDao = new EmergenzaDAOMemory();
+        NotificaDAOMemory notificaDao = new NotificaDAOMemory();
+        ctrl = new GestioneTurniControl(turnoDao, utenteDao, notificaDao);
+        genCtrl = new GenerazioneTurniControl(turnoDao, utenteDao);
+        indCtrl = new GestioneIndisponibilitaControl(emergenzaDao, turnoDao, utenteDao, notificaDao);
+        SessionManager.getInstance().impostaSessione(
+                "maestro@frostly.it", LoginControl.RUOLO_MAESTRO, "Stefania Guga");
     }
 
     private Dipendente creaDipendente(String nome, String cognome, String email,
@@ -348,22 +361,22 @@ class GeneratoreTurniTest {
         // 16. Genera proposta (anteprima): NON salva nulla finche' non confermi (equivalente ad Annulla)
         ConfigurazioneGenerazioneTurni cfg = new ConfigurazioneGenerazioneTurni(
                 ModalitaGenerazione.INTERA_SETTIMANA, PrioritaOttimizzazione.COPERTURA_PRIORITARIA);
-        PropostaTurniSettimanaBean proposta1 = ctrl.generaPropostaSettimana(LUNEDI_W1, cfg);
+        PropostaTurniSettimanaBean proposta1 = genCtrl.generaPropostaSettimana(LUNEDI_W1, cfg);
         assertEquals(countPrima, ctrl.visualizzaTuttiTurni().size(), "La generazione non deve salvare prima della conferma");
 
         // 14. Modifica manuale della proposta + rivalutazione live
         List<TurnoBean> modificati = new ArrayList<>(proposta1.getTurniProposti());
         assertFalse(modificati.isEmpty());
         modificati.remove(0);
-        PropostaTurniSettimanaBean rivalutata = ctrl.rivalutaPropostaModificata(proposta1, modificati);
+        PropostaTurniSettimanaBean rivalutata = genCtrl.rivalutaPropostaModificata(proposta1, modificati);
         assertEquals(proposta1.getTurniProposti().size() - 1, rivalutata.getTurniProposti().size());
 
         // 15. Rigenerazione con nuovo seed
-        PropostaTurniSettimanaBean proposta2 = ctrl.generaPropostaSettimana(LUNEDI_W1, cfg.conNuovoSeed());
+        PropostaTurniSettimanaBean proposta2 = genCtrl.generaPropostaSettimana(LUNEDI_W1, cfg.conNuovoSeed());
         assertFalse(proposta2.getTurniProposti().isEmpty());
 
         // 17. Conferma e persistenza atomica
-        ctrl.confermaEApplicaProposta(proposta2);
+        genCtrl.confermaEApplicaProposta(proposta2);
         List<TurnoBean> dopoConferma = ctrl.visualizzaTuttiTurni();
         assertTrue(dopoConferma.size() > countPrima);
 
@@ -371,8 +384,8 @@ class GeneratoreTurniTest {
         assertTrue(dopoConferma.stream().anyMatch(t -> "Lun 30/11/2026".equals(t.getData())));
 
         // 18. Verifica ripristino pianificazione precedente
-        assertTrue(ctrl.haSnapshotRipristinabile(LUNEDI_W1));
-        ctrl.ripristinaUltimaPianificazione(LUNEDI_W1);
+        assertTrue(genCtrl.haSnapshotRipristinabile(LUNEDI_W1));
+        genCtrl.ripristinaUltimaPianificazione(LUNEDI_W1);
         assertEquals(countPrima, ctrl.visualizzaTuttiTurni().size());
     }
 
@@ -386,7 +399,7 @@ class GeneratoreTurniTest {
                     EnumSet.of(MansioneDipendente.BANCO),
                     true);
         }
-        PropostaTurniSettimanaBean proposta = ctrl.generaPropostaSettimana(LUNEDI_W1, new ConfigurazioneGenerazioneTurni());
+        PropostaTurniSettimanaBean proposta = genCtrl.generaPropostaSettimana(LUNEDI_W1, new ConfigurazioneGenerazioneTurni());
 
         // Nel frattempo un altro operatore aggiunge un turno manuale in W1
         TurnoBean concorrente = new TurnoBean();
@@ -397,7 +410,7 @@ class GeneratoreTurniTest {
         ctrl.pubblicaNuovoTurno(concorrente);
 
         // La conferma della vecchia proposta deve essere bloccata per evitare sovrascritture accidentali
-        assertThrows(FrostlyException.class, () -> ctrl.confermaEApplicaProposta(proposta));
+        assertThrows(FrostlyException.class, () -> genCtrl.confermaEApplicaProposta(proposta));
     }
 
     @Test
@@ -426,7 +439,7 @@ class GeneratoreTurniTest {
         t2.setOraFine("20:00");
         ctrl.pubblicaNuovoTurno(t2);
 
-        PropostaTurniSettimanaBean proposta = ctrl.generaPropostaSettimana(
+        PropostaTurniSettimanaBean proposta = genCtrl.generaPropostaSettimana(
                 LUNEDI_W1,
                 new ConfigurazioneGenerazioneTurni(ModalitaGenerazione.SOLO_SCOPERTI, PrioritaOttimizzazione.COPERTURA_PRIORITARIA));
 
@@ -435,7 +448,7 @@ class GeneratoreTurniTest {
             firmeAnteprima.add((tb.getData() + "|" + tb.getOraInizio() + "|" + tb.getOraFine() + "|" + tb.getEmailDipendente()).toLowerCase());
         }
 
-        ctrl.confermaEApplicaProposta(proposta);
+        genCtrl.confermaEApplicaProposta(proposta);
 
         List<TurnoBean> salvati = ctrl.visualizzaTuttiTurni();
         java.util.Set<String> firmeSalvate = new java.util.HashSet<>();
@@ -488,20 +501,20 @@ class GeneratoreTurniTest {
         LocalDate giovedi = LocalDate.of(2026, 11, 26);
 
         // 1. Richiesta in attesa: NON blocca ancora il dipendente
-        model.RichiestaIndisponibilita r1 = ctrl.inviaRichiestaIndisponibilita(emailDip, mercoledi, "Visita medica");
-        assertEquals(model.RichiestaIndisponibilita.StatoRichiesta.IN_ATTESA, r1.getStato());
+        RichiestaIndisponibilitaBean r1 = indCtrl.inviaRichiestaIndisponibilita(emailDip, mercoledi, "Visita medica");
+        assertEquals("IN_ATTESA", r1.getStato());
         assertFalse(utenteDao.trovaDipendentePerEmail(emailDip).getDisponibilita().getFeriePermessi().contains(mercoledi));
 
         // 2. Rifiuto Maestro: NON blocca il dipendente
-        ctrl.valutaRichiestaIndisponibilita(r1.getCodiceRichiesta(), false, "Servizio scoperto");
+        indCtrl.valutaRichiestaIndisponibilita(r1.getCodiceRichiesta(), false, "Servizio scoperto");
         assertFalse(utenteDao.trovaDipendentePerEmail(emailDip).getDisponibilita().getFeriePermessi().contains(mercoledi));
 
         // 3. Nuova richiesta approvata: blocca automaticamente la data e il generatore la rispetta
-        model.RichiestaIndisponibilita r2 = ctrl.inviaRichiestaIndisponibilita(emailDip, giovedi, "Esame universitario");
-        ctrl.valutaRichiestaIndisponibilita(r2.getCodiceRichiesta(), true, "In bocca al lupo");
+        RichiestaIndisponibilitaBean r2 = indCtrl.inviaRichiestaIndisponibilita(emailDip, giovedi, "Esame universitario");
+        indCtrl.valutaRichiestaIndisponibilita(r2.getCodiceRichiesta(), true, "In bocca al lupo");
         assertTrue(utenteDao.trovaDipendentePerEmail(emailDip).getDisponibilita().getFeriePermessi().contains(giovedi));
 
-        PropostaTurniSettimanaBean proposta = ctrl.generaPropostaSettimana(
+        PropostaTurniSettimanaBean proposta = genCtrl.generaPropostaSettimana(
                 LUNEDI_W1,
                 new ConfigurazioneGenerazioneTurni(ModalitaGenerazione.INTERA_SETTIMANA, PrioritaOttimizzazione.COPERTURA_PRIORITARIA));
 

@@ -82,7 +82,7 @@ public class RecensioneDAODbms implements RecensioneDAO {
             cache.salvaRecensione(r);
             return r;
         } catch (SQLException e) {
-            throw new FrostlyException("Impossibile salvare la recensione nel database.", e);
+            throw new FrostlyException("Impossibile salvare la recensione.", e);
         }
     }
 
@@ -97,7 +97,7 @@ public class RecensioneDAODbms implements RecensioneDAO {
             ps.executeUpdate();
             cache.rispondiRecensione(codiceRecensione, rispostaMaestro, dataRisposta);
         } catch (SQLException e) {
-            throw new FrostlyException("Impossibile salvare la risposta del Maestro nel database.", e);
+            throw new FrostlyException("Impossibile salvare la risposta del Maestro.", e);
         }
     }
 
@@ -110,7 +110,7 @@ public class RecensioneDAODbms implements RecensioneDAO {
             ps.executeUpdate();
             cache.incrementaMiPiaceRecensione(codiceRecensione);
         } catch (SQLException e) {
-            throw new FrostlyException("Impossibile aggiornare i mi piace nel database.", e);
+            throw new FrostlyException("Impossibile aggiornare i mi piace della recensione.", e);
         }
     }
 }

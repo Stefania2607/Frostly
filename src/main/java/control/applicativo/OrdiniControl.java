@@ -5,6 +5,7 @@ import bean.DatiConsegnaBean;
 import bean.EsitoPagamentoBean;
 import bean.GustoBean;
 import bean.OrdineBean;
+import bean.RegoleVaschettaBean;
 import bean.RiepilogoOrdiniStaffBean;
 import bean.ScontrinoBean;
 import bean.VaschettaItemBean;
@@ -16,21 +17,22 @@ import dao.OrdineDAO;
 import dao.UtenteDAO;
 import frostly.exception.DatiNonValidiException;
 import frostly.exception.FrostlyException;
-import frostly.exception.IngredienteEsauritoException;
+import frostly.exception.OperazioneNonAutorizzataException;
 import frostly.exception.RisorsaNonTrovataException;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import model.Cliente;
@@ -38,17 +40,22 @@ import model.ConGranellaBronteDecorator;
 import model.ConPannaMontataDecorator;
 import model.Dipendente;
 import model.Gusto;
-import model.Ingrediente;
+import model.MaestroGelataio;
 import model.Notifica;
 import model.OrdineCliente;
 import model.StatoRichiesta;
 import model.VaschettaBase;
 import model.VaschettaComponent;
 import model.VaschettaOrdinata;
+import util.SessionManager;
 
 /**
- * Controller applicativo dedicato alla gestione degli ordini dei clienti (pre-ordine vaschette,
- * calcolo decoratori GoF, conferma e disdetta ordini da parte dello staff).
+ * Controller applicativo STATELESS dedicato al ciclo di vita degli ordini dei clienti:
+ * composizione vaschette, applicazione Decorator GoF, finalizzazione del checkout,
+ * conferma/disdetta e coordinamento della movimentazione scorte tramite {@link MagazzinoControl}.
+ *
+ * La messaggistica sugli ordini e' gestita da {@link ChatOrdineControl}.
+ * L'orario di approvazione e' persistito tramite {@link OrdineDAO} senza stato statico mutabile.
  */
 public class OrdiniControl {
 
@@ -58,13 +65,43 @@ public class OrdiniControl {
     private static final Pattern PATTERN_TRX_DATETIME = Pattern.compile("TRX-(\\d{8}-\\d{6})");
     private static final Pattern PATTERN_TRX_DATA = Pattern.compile("TRX-(\\d{8})-");
     private static final Pattern PATTERN_DATA_IT = Pattern.compile("(\\d{2}/\\d{2}/\\d{4})");
-    private static final Map<String, LocalDateTime> ORARI_APPROVAZIONE = new ConcurrentHashMap<>();
 
     public static final long MINUTI_PREPARAZIONE = 4;
     public static final long MINUTI_CONSEGNA = 10;
 
-    public static bean.RegoleVaschettaBean ottieniRegoleVaschetta() {
-        bean.RegoleVaschettaBean b = new bean.RegoleVaschettaBean();
+    private final OrdineDAO ordineDAO;
+    private final GustoDAO gustoDAO;
+    private final UtenteDAO utenteDAO;
+    private final NotificaDAO notificaDAO;
+    private final MagazzinoControl magazzinoControl;
+
+    public OrdiniControl() {
+        this(DAOFactory.getOrdineDAO(), DAOFactory.getGustoDAO(), DAOFactory.getUtenteDAO(),
+                DAOFactory.getNotificaDAO(), new MagazzinoControl());
+    }
+
+    public OrdiniControl(OrdineDAO ordineDAO, GustoDAO gustoDAO, UtenteDAO utenteDAO, NotificaDAO notificaDAO) {
+        this(ordineDAO, gustoDAO, utenteDAO, notificaDAO,
+                new MagazzinoControl(DAOFactory.getIngredienteDAO(), gustoDAO));
+    }
+
+    public OrdiniControl(OrdineDAO ordineDAO, GustoDAO gustoDAO, UtenteDAO utenteDAO,
+                         NotificaDAO notificaDAO, IngredienteDAO ingredienteDAO) {
+        this(ordineDAO, gustoDAO, utenteDAO, notificaDAO,
+                new MagazzinoControl(ingredienteDAO, gustoDAO));
+    }
+
+    public OrdiniControl(OrdineDAO ordineDAO, GustoDAO gustoDAO, UtenteDAO utenteDAO,
+                         NotificaDAO notificaDAO, MagazzinoControl magazzinoControl) {
+        this.ordineDAO = ordineDAO;
+        this.gustoDAO = gustoDAO;
+        this.utenteDAO = utenteDAO;
+        this.notificaDAO = notificaDAO;
+        this.magazzinoControl = magazzinoControl;
+    }
+
+    public static RegoleVaschettaBean ottieniRegoleVaschetta() {
+        RegoleVaschettaBean b = new RegoleVaschettaBean();
         b.setMaxGusti350g(VaschettaBase.MAX_GUSTI_350G);
         b.setMaxGusti500g(VaschettaBase.MAX_GUSTI_500G);
         b.setMaxGusti750g(VaschettaBase.MAX_GUSTI_750G);
@@ -79,6 +116,11 @@ public class OrdiniControl {
         return b;
     }
 
+    /**
+     * Calcola in modo puro e stateless la fase di consegna a partire dai dati dell'ordine.
+     * Usa in via prioritaria {@code dataApprovazione} persistita dal DAO; solo per gli ordini
+     * storici privi di dataApprovazione effettua fallback sul timestamp della transazione online.
+     */
     public static String calcolaFaseConsegna(OrdineBean item) {
         if (item == null || item.getStato() == null) {
             return "IN_ATTESA";
@@ -87,76 +129,56 @@ public class OrdiniControl {
             return item.getStato();
         }
         String raw = item.getDataRitiro() != null ? item.getDataRitiro() : "";
-        boolean isAsporto = raw.toLowerCase().contains("banco") || raw.toLowerCase().contains("ritiro in gelateria");
-        String codice = item.getCodiceOrdine() != null ? item.getCodiceOrdine().toUpperCase(Locale.ROOT) : "";
-        LocalDateTime inizio = ORARI_APPROVAZIONE.get(codice);
+        String rawLower = raw.toLowerCase(Locale.ROOT);
+        boolean isAsporto = rawLower.contains("banco") || rawLower.contains("ritiro in gelateria");
+
+        LocalDateTime inizio = item.getDataApprovazione();
         if (inizio == null) {
-            Matcher m = PATTERN_TRX_DATETIME.matcher(raw);
-            if (m.find()) {
-                try {
-                    inizio = LocalDateTime.parse(m.group(1), TRX_DATETIME_FMT);
-                } catch (Exception ignored) {
-                    inizio = null;
-                }
+            inizio = estraiDataTransazioneLegacy(raw);
+        }
+        if (inizio == null) {
+            if (isAsporto) {
+                return "RITIRATO";
             }
+            return "CONSEGNATO";
         }
-        if (inizio == null) {
-            return isAsporto ? "RITIRATO" : "CONSEGNATO";
-        }
+
         long minutiTrascorsi = Math.max(0, Duration.between(
-                inizio.atZone(java.time.ZoneId.systemDefault()),
-                java.time.ZonedDateTime.now()).toMinutes());
+                inizio.atZone(ZoneId.systemDefault()),
+                ZonedDateTime.now()).toMinutes());
         if (minutiTrascorsi < MINUTI_PREPARAZIONE) {
             return "IN_PREPARAZIONE";
         }
         if (minutiTrascorsi < MINUTI_PREPARAZIONE + MINUTI_CONSEGNA) {
-            return isAsporto ? "PRONTO_AL_BANCO" : "IN_CONSEGNA";
-        }
-        return isAsporto ? "RITIRATO" : "CONSEGNATO";
-    }
-
-    private final OrdineDAO ordineDAO;
-    private final GustoDAO gustoDAO;
-    private final UtenteDAO utenteDAO;
-    private final NotificaDAO notificaDAO;
-    private final IngredienteDAO ingredienteDAO;
-
-    public OrdiniControl() {
-        this(DAOFactory.getOrdineDAO(), DAOFactory.getGustoDAO(), DAOFactory.getUtenteDAO(),
-                DAOFactory.getNotificaDAO(), DAOFactory.getIngredienteDAO());
-    }
-
-    public OrdiniControl(OrdineDAO ordineDAO, GustoDAO gustoDAO, UtenteDAO utenteDAO, NotificaDAO notificaDAO) {
-        this(ordineDAO, gustoDAO, utenteDAO, notificaDAO, DAOFactory.getIngredienteDAO());
-    }
-
-    public OrdiniControl(OrdineDAO ordineDAO, GustoDAO gustoDAO, UtenteDAO utenteDAO,
-                         NotificaDAO notificaDAO, IngredienteDAO ingredienteDAO) {
-        this.ordineDAO = ordineDAO;
-        this.gustoDAO = gustoDAO;
-        this.utenteDAO = utenteDAO;
-        this.notificaDAO = notificaDAO;
-        this.ingredienteDAO = ingredienteDAO;
-    }
-
-    private List<Gusto> validaERisolviGusti(List<String> nomi) throws FrostlyException {
-        List<Gusto> lista = new ArrayList<>();
-        if (nomi == null || nomi.isEmpty()) {
-            return lista;
-        }
-        for (String ng : nomi) {
-            String nomePulito = ng.trim();
-            if (nomePulito.isEmpty()) continue;
-            Gusto g = gustoDAO.trovaGustoPerNome(nomePulito);
-            if (g == null) {
-                throw new RisorsaNonTrovataException("Gusto '" + nomePulito + "' non trovato nel menu.");
+            if (isAsporto) {
+                return "PRONTO_AL_BANCO";
             }
-            if (!g.isDisponibileOggi()) {
-                throw new DatiNonValidiException("Il gusto '" + g.getNome() + "' e' attualmente esaurito.");
-            }
-            lista.add(g);
+            return "IN_CONSEGNA";
         }
-        return lista;
+        if (isAsporto) {
+            return "RITIRATO";
+        }
+        return "CONSEGNATO";
+    }
+
+    /**
+     * Recupera l'ordine aggiornato dal DAO (incluso {@code dataApprovazione}) e ne calcola la fase.
+     */
+    public String calcolaFaseConsegnaPerCodice(String codiceOrdine) {
+        OrdineBean item = trovaOrdinePerCodice(codiceOrdine);
+        return calcolaFaseConsegna(item);
+    }
+
+    private static LocalDateTime estraiDataTransazioneLegacy(String raw) {
+        Matcher m = PATTERN_TRX_DATETIME.matcher(raw);
+        if (!m.find()) {
+            return null;
+        }
+        try {
+            return LocalDateTime.parse(m.group(1), TRX_DATETIME_FMT);
+        } catch (Exception ignored) {
+            return null;
+        }
     }
 
     /**
@@ -169,7 +191,7 @@ public class OrdiniControl {
             throw new RisorsaNonTrovataException("Cliente selezionato non trovato.");
         }
         OrdineCliente ordineSimulato = costruisciOrdineCliente("VERIFICA", cliente, beanInput, false);
-        verificaDisponibilitaScorte(ordineSimulato);
+        magazzinoControl.verificaDisponibilitaScorteOrdine(ordineSimulato);
     }
 
     public OrdineBean effettuaPreOrdine(OrdineBean beanInput) throws FrostlyException {
@@ -178,37 +200,35 @@ public class OrdiniControl {
             throw new RisorsaNonTrovataException("Cliente selezionato non trovato.");
         }
 
-        int maxNum = 0;
-        List<OrdineCliente> tuttiOrdini = ordineDAO.caricaTuttiOrdini();
-        for (OrdineCliente oc : tuttiOrdini) {
-            String cod = oc.getCodiceOrdine();
-            if (cod != null && cod.startsWith("ORD-")) {
-                try {
-                    int n = Integer.parseInt(cod.substring(4).trim());
-                    if (n > maxNum) maxNum = n;
-                } catch (NumberFormatException ignored) {
-                }
-            }
-        }
-        String codiceOrdine = String.format("ORD-%02d", Math.max(maxNum + 1, tuttiOrdini.size() + 1));
+        String codiceOrdine = generaNuovoCodiceOrdine(ordineDAO.caricaTuttiOrdini());
         OrdineCliente nuovoOrdine = costruisciOrdineCliente(codiceOrdine, cliente, beanInput, true);
 
-        // Verifica atomica di tutte le scorte prima di effettuare qualsiasi modifica
-        scalaGiacenzeMagazzino(nuovoOrdine);
+        // Verifica e scarico atomico delle scorte tramite MagazzinoControl
+        magazzinoControl.scalaGiacenzePerOrdine(nuovoOrdine);
 
-        ordineDAO.salvaOrdine(nuovoOrdine);
+        try {
+            ordineDAO.salvaOrdine(nuovoOrdine);
+        } catch (FrostlyException | RuntimeException ex) {
+            magazzinoControl.ripristinaGiacenzePerOrdine(nuovoOrdine);
+            throw ex;
+        }
+
         beanInput.setCodiceOrdine(codiceOrdine);
         beanInput.setStato(nuovoOrdine.getStato().name());
+        beanInput.setDataApprovazione(nuovoOrdine.getDataApprovazione());
 
         String testoNotifica = cliente.getNome() + " " + cliente.getCognome() + " ha inviato un ordine: "
                 + beanInput.getDescrizioneCompleta() + " [" + beanInput.getDataRitiro() + "] - Totale: EUR "
                 + beanInput.getPrezzoTotale() + ". Accedi alla sezione Ordini per confermare o disdire.";
 
-        notificaDAO.inviaNotifica(new Notifica(
-                utenteDAO.getMaestroGelataio().getEmail(),
-                "🛵 Nuovo Ordine " + codiceOrdine + " da Confermare",
-                testoNotifica,
-                oraCorrente()));
+        MaestroGelataio maestro = utenteDAO.getMaestroGelataio();
+        if (maestro != null) {
+            notificaDAO.inviaNotifica(new Notifica(
+                    maestro.getEmail(),
+                    "🛵 Nuovo Ordine " + codiceOrdine + " da Confermare",
+                    testoNotifica,
+                    oraCorrente()));
+        }
 
         for (Dipendente d : utenteDAO.caricaTuttiDipendenti()) {
             notificaDAO.inviaNotifica(new Notifica(
@@ -221,161 +241,78 @@ public class OrdiniControl {
         return beanInput;
     }
 
-    private OrdineCliente costruisciOrdineCliente(String codiceOrdine, Cliente cliente,
-                                                  OrdineBean beanInput, boolean aggiornaBean) throws FrostlyException {
-        OrdineCliente nuovoOrdine;
-        if (!beanInput.getVaschette().isEmpty()) {
-            List<VaschettaOrdinata> listaVo = new ArrayList<>();
-            for (VaschettaItemBean vib : beanInput.getVaschette()) {
-                List<Gusto> gustiVaschetta = validaERisolviGusti(vib.ottieniGusti());
-                if (gustiVaschetta.isEmpty() && !vib.haPanna() && (vib.ottieniDescrizione() == null || vib.ottieniDescrizione().isEmpty())) {
-                    throw new DatiNonValidiException("Ciascun articolo deve contenere almeno un gusto, la panna o un prodotto del menu.");
-                }
-                VaschettaOrdinata vo = new VaschettaOrdinata(gustiVaschetta, vib.ottieniPesoKg(),
-                        vib.haPanna(), vib.haGranellaBronte(), vib.ottieniDescrizione(), vib.ottieniPrezzo());
-                listaVo.add(vo);
-            }
-            nuovoOrdine = new OrdineCliente(codiceOrdine, cliente, listaVo, beanInput.getDataRitiro());
-            if (aggiornaBean) {
-                beanInput.setDescrizioneCompleta(nuovoOrdine.getDescrizioneDettagliata());
-                beanInput.setPrezzoTotale(nuovoOrdine.getPrezzoTotale());
-            }
-        } else {
-            List<String> nomiGusti = beanInput.getNomiGusti();
-            List<Gusto> listaGusti = (nomiGusti != null && !nomiGusti.isEmpty())
-                    ? validaERisolviGusti(nomiGusti)
-                    : new ArrayList<>();
-            if (listaGusti.isEmpty() && !beanInput.isConPanna()) {
-                throw new DatiNonValidiException("Selezionare almeno un gusto o la panna montata fresca.");
-            }
-
-            VaschettaComponent decorata = new VaschettaBase(listaGusti, beanInput.getPesoKg());
-            if (beanInput.isConPanna() && !listaGusti.isEmpty()) {
-                decorata = new ConPannaMontataDecorator(decorata);
-            }
-            if (beanInput.isConGranellaBronte()) {
-                decorata = new ConGranellaBronteDecorator(decorata);
-            }
-
-            Gusto principale = listaGusti.isEmpty() ? null : listaGusti.get(0);
-            nuovoOrdine = new OrdineCliente(codiceOrdine, cliente, principale,
-                    beanInput.getPesoKg(), beanInput.getDataRitiro());
-            nuovoOrdine.setPrezzoTotale(decorata.calcolaPrezzoFinale());
-            nuovoOrdine.setDescrizioneDettagliata(decorata.getDescrizioneCompleta());
-
-            if (aggiornaBean) {
-                beanInput.setDescrizioneCompleta(decorata.getDescrizioneCompleta());
-                beanInput.setPrezzoTotale(decorata.calcolaPrezzoFinale());
-            }
-        }
-        return nuovoOrdine;
-    }
-
     public void confermaOrdine(String codiceOrdine, String operatore) throws FrostlyException {
-        for (OrdineCliente oc : ordineDAO.caricaTuttiOrdini()) {
-            if (oc.getCodiceOrdine().equalsIgnoreCase(codiceOrdine)) {
-                if (oc.getStato() == StatoRichiesta.RIFIUTATA) {
-                    throw new DatiNonValidiException("Impossibile confermare l'ordine " + codiceOrdine + ": l'ordine è già stato disdetto.");
-                }
-                oc.setStato(StatoRichiesta.APPROVATA);
-                ORARI_APPROVAZIONE.put(oc.getCodiceOrdine().toUpperCase(Locale.ROOT), LocalDateTime.now());
-                ordineDAO.salvaOrdine(oc);
-                if (oc.getCliente() != null) {
-                    notificaDAO.inviaNotifica(new Notifica(
-                            oc.getCliente().getEmail(),
-                            "🛵 Ordine " + codiceOrdine + " CONFERMATO!",
-                            "La gelateria ha confermato il tuo ordine (operatore: " + operatore + "). Preparazione in corso per " + oc.getDataRitiro() + "!",
-                            oraCorrente()));
-                }
-                return;
-            }
+        SessionManager sessione = verificaAutorizzazioneStaff(
+                "Operazione non consentita: solo lo staff puo' confermare gli ordini.");
+        OrdineCliente oc = ordineDAO.trovaOrdinePerCodice(codiceOrdine);
+        if (oc == null) {
+            throw new RisorsaNonTrovataException("Ordine " + codiceOrdine + " non trovato.");
         }
-        throw new RisorsaNonTrovataException("Ordine " + codiceOrdine + " non trovato.");
-    }
-
-    public static boolean isOrdineAttivoPerChatCliente(OrdineBean item) {
-        String fase = calcolaFaseConsegna(item);
-        return "IN_ATTESA".equalsIgnoreCase(fase)
-                || "IN_PREPARAZIONE".equalsIgnoreCase(fase)
-                || "IN_CONSEGNA".equalsIgnoreCase(fase)
-                || "PRONTO_AL_BANCO".equalsIgnoreCase(fase);
-    }
-
-    public void contattaClientePerEmergenzaOrdine(String codiceOrdine, String emailCliente,
-                                                  String messaggio, String operatore) throws FrostlyException {
-        inviaMessaggioChatOrdine(codiceOrdine, emailCliente, operatore, true, messaggio);
-    }
-
-    public void inviaMessaggioChatOrdine(String codiceOrdine, String emailCliente,
-                                         String mittenteNome, boolean daStaff, String testo) throws FrostlyException {
-        if (codiceOrdine == null || codiceOrdine.isBlank()) {
-            throw new DatiNonValidiException("Codice ordine non valido.");
+        if (oc.getStato() == StatoRichiesta.RIFIUTATA) {
+            throw new DatiNonValidiException(
+                    "Impossibile confermare l'ordine " + codiceOrdine + ": l'ordine e' gia' stato disdetto.");
         }
-        if (emailCliente == null || emailCliente.isBlank()) {
-            throw new DatiNonValidiException("Email del cliente non disponibile.");
+        if (oc.getStato() == StatoRichiesta.APPROVATA || oc.getStato() == StatoRichiesta.COMPLETATA) {
+            throw new DatiNonValidiException(
+                    "L'ordine " + codiceOrdine + " e' gia' stato confermato.");
         }
-        if (testo == null || testo.trim().isEmpty()) {
-            throw new DatiNonValidiException("Scrivi un messaggio prima di inviare.");
+
+        StatoRichiesta statoPrecedente = oc.getStato();
+        LocalDateTime dataPrecedente = oc.getDataApprovazione();
+        LocalDateTime oraApprovazione = LocalDateTime.now();
+
+        oc.setStato(StatoRichiesta.APPROVATA);
+        oc.setDataApprovazione(oraApprovazione);
+        try {
+            ordineDAO.salvaOrdine(oc);
+        } catch (FrostlyException | RuntimeException ex) {
+            oc.setStato(statoPrecedente);
+            oc.setDataApprovazione(dataPrecedente);
+            throw ex;
         }
-        String mittente = (mittenteNome != null && !mittenteNome.isBlank())
-                ? mittenteNome.trim()
-                : (daStaff ? "Staff Frostly" : emailCliente.trim());
-        String prefisso = daStaff ? "[STAFF] " : "[CLIENTE] ";
-        String titoloChat = "💬 Chat Ordine " + codiceOrdine.trim();
 
-        notificaDAO.inviaNotifica(new Notifica(
-                emailCliente.trim(),
-                titoloChat,
-                prefisso + mittente + ": " + testo.trim(),
-                oraCorrente()));
-
-        if (!daStaff) {
-            String avvisoStaff = mittente + " ha scritto nella chat dell'ordine " + codiceOrdine.trim()
-                    + ": \"" + testo.trim() + "\"";
+        String operatoreEffettivo = risolviNomeOperatore(sessione, operatore);
+        if (oc.getCliente() != null) {
             notificaDAO.inviaNotifica(new Notifica(
-                    utenteDAO.getMaestroGelataio().getEmail(),
-                    "💬 Risposta Cliente • Ordine " + codiceOrdine.trim(),
-                    avvisoStaff,
+                    oc.getCliente().getEmail(),
+                    "🛵 Ordine " + codiceOrdine + " CONFERMATO!",
+                    "La gelateria ha confermato il tuo ordine (operatore: " + operatoreEffettivo
+                            + "). Preparazione in corso per " + oc.getDataRitiro() + "!",
                     oraCorrente()));
         }
     }
 
-    public List<bean.NotificaBean> caricaMessaggiChatOrdine(String codiceOrdine, String emailCliente) {
-        List<bean.NotificaBean> messaggi = new ArrayList<>();
-        if (codiceOrdine == null || codiceOrdine.isBlank() || emailCliente == null || emailCliente.isBlank()) {
-            return messaggi;
-        }
-        String titoloChat = "💬 Chat Ordine " + codiceOrdine.trim();
-        String titoloLegacy = "⚠️ Comunicazione Urgente Ordine " + codiceOrdine.trim();
-        for (Notifica n : notificaDAO.caricaNotifichePerUtente(emailCliente.trim())) {
-            if (titoloChat.equalsIgnoreCase(n.getTitolo()) || titoloLegacy.equalsIgnoreCase(n.getTitolo())) {
-                messaggi.add(new bean.NotificaBean(n.getTitolo(), n.getMessaggio(), n.getTimestamp()));
-            }
-        }
-        java.util.Collections.reverse(messaggi);
-        return messaggi;
-    }
-
     public void disdiciOrdine(String codiceOrdine, String operatore) throws FrostlyException {
-        for (OrdineCliente oc : ordineDAO.caricaTuttiOrdini()) {
-            if (oc.getCodiceOrdine().equalsIgnoreCase(codiceOrdine)) {
-                boolean giaDisdetto = oc.getStato() == StatoRichiesta.RIFIUTATA;
-                oc.setStato(StatoRichiesta.RIFIUTATA);
-                ordineDAO.salvaOrdine(oc);
-                if (!giaDisdetto) {
-                    ripristinaGiacenzeMagazzino(oc);
-                }
-                if (oc.getCliente() != null) {
-                    notificaDAO.inviaNotifica(new Notifica(
-                            oc.getCliente().getEmail(),
-                            "❌ Ordine " + codiceOrdine + " DISDETTO",
-                            "La gelateria non puo' evadere il tuo ordine per " + oc.getDataRitiro() + " (operatore: " + operatore + "). Ci scusiamo per il disagio.",
-                            oraCorrente()));
-                }
-                return;
-            }
+        SessionManager sessione = verificaAutorizzazioneStaff(
+                "Operazione non consentita: solo lo staff puo' disdire gli ordini.");
+        OrdineCliente oc = ordineDAO.trovaOrdinePerCodice(codiceOrdine);
+        if (oc == null) {
+            throw new RisorsaNonTrovataException("Ordine " + codiceOrdine + " non trovato.");
         }
-        throw new RisorsaNonTrovataException("Ordine " + codiceOrdine + " non trovato.");
+        if (oc.getStato() == StatoRichiesta.RIFIUTATA) {
+            return;
+        }
+
+        StatoRichiesta statoPrecedente = oc.getStato();
+        oc.setStato(StatoRichiesta.RIFIUTATA);
+        try {
+            ordineDAO.salvaOrdine(oc);
+        } catch (FrostlyException | RuntimeException ex) {
+            oc.setStato(statoPrecedente);
+            throw ex;
+        }
+
+        magazzinoControl.ripristinaGiacenzePerOrdine(oc);
+
+        String operatoreEffettivo = risolviNomeOperatore(sessione, operatore);
+        if (oc.getCliente() != null) {
+            notificaDAO.inviaNotifica(new Notifica(
+                    oc.getCliente().getEmail(),
+                    "❌ Ordine " + codiceOrdine + " DISDETTO",
+                    "La gelateria non puo' evadere il tuo ordine per " + oc.getDataRitiro()
+                            + " (operatore: " + operatoreEffettivo + "). Ci scusiamo per il disagio.",
+                    oraCorrente()));
+        }
     }
 
     public List<OrdineBean> visualizzaOrdiniCliente(String emailCliente) {
@@ -385,7 +322,7 @@ public class OrdiniControl {
                 lista.add(convertiOrdineInBean(oc));
             }
         }
-        java.util.Collections.reverse(lista);
+        Collections.reverse(lista);
         return lista;
     }
 
@@ -394,7 +331,7 @@ public class OrdiniControl {
         for (OrdineCliente oc : ordineDAO.caricaTuttiOrdini()) {
             lista.add(convertiOrdineInBean(oc));
         }
-        java.util.Collections.reverse(lista);
+        Collections.reverse(lista);
         return lista;
     }
 
@@ -402,205 +339,11 @@ public class OrdiniControl {
         if (codiceOrdine == null || codiceOrdine.isBlank()) {
             return null;
         }
-        String target = codiceOrdine.trim();
-        for (OrdineCliente oc : ordineDAO.caricaTuttiOrdini()) {
-            if (oc.getCodiceOrdine() != null && oc.getCodiceOrdine().equalsIgnoreCase(target)) {
-                return convertiOrdineInBean(oc);
-            }
+        OrdineCliente oc = ordineDAO.trovaOrdinePerCodice(codiceOrdine.trim());
+        if (oc == null) {
+            return null;
         }
-        return null;
-    }
-
-    private OrdineBean convertiOrdineInBean(OrdineCliente oc) {
-        OrdineBean b = new OrdineBean();
-        b.setCodiceOrdine(oc.getCodiceOrdine());
-        String email = oc.getCliente() != null ? oc.getCliente().getEmail() : "";
-        b.setEmailCliente(email);
-        b.setNomeCliente(risolviNomeCliente(oc.getCliente(), email));
-        b.setStato(oc.getStato() != null ? oc.getStato().name() : "APPROVATA");
-        b.setPrezzoTotale(oc.getPrezzoTotale());
-        b.setDescrizioneCompleta(oc.getDescrizioneDettagliata());
-        try {
-            b.setDataRitiro(oc.getDataRitiro());
-            b.setPesoKg(oc.getPesoKg());
-        } catch (DatiNonValidiException ignored) {
-        }
-        for (VaschettaOrdinata vo : oc.getVaschette()) {
-            List<String> nomi = new ArrayList<>();
-            for (Gusto g : vo.getGusti()) {
-                nomi.add(g.getNome());
-            }
-            b.aggiungiVaschetta(new VaschettaItemBean(vo.getPesoKg(), nomi, vo.isConPanna(),
-                    vo.isConGranellaBronte(), vo.getDescrizione(), vo.getPrezzo()));
-        }
-        return b;
-    }
-
-    private String risolviNomeCliente(Cliente cli, String email) {
-        Cliente target = cli;
-        if ((target == null || "Cliente".equalsIgnoreCase(target.getNome()) || target.getCognome() == null || target.getCognome().contains("@"))
-                && email != null && !email.isBlank() && utenteDAO != null) {
-            Cliente trovato = utenteDAO.trovaClientePerEmail(email);
-            if (trovato != null) {
-                target = trovato;
-            }
-        }
-        if (target != null) {
-            String n = target.getNome() != null ? target.getNome().trim() : "";
-            String c = target.getCognome() != null ? target.getCognome().trim() : "";
-            String completo = (n + " " + c).trim();
-            if (!completo.isEmpty() && !completo.equalsIgnoreCase("Cliente") && !completo.contains("@")) {
-                return completo;
-            }
-        }
-        return (email != null && !email.isBlank()) ? email : "Cliente";
-    }
-
-    private String oraCorrente() {
-        return "Oggi " + LocalTime.now().format(TIME_FMT);
-    }
-
-    private void verificaDisponibilitaScorte(OrdineCliente ordine) throws FrostlyException {
-        if (ordine == null || ingredienteDAO == null) return;
-        Map<Ingrediente, Double> consumiTotali = calcolaConsumiAggregati(ordine);
-        for (Map.Entry<Ingrediente, Double> entry : consumiTotali.entrySet()) {
-            Ingrediente ing = entry.getKey();
-            double richiesto = entry.getValue();
-            if (!ing.haScortaSufficiente(richiesto)) {
-                double mancante = richiesto - ing.getQuantitaDisponibile();
-                throw new IngredienteEsauritoException(ing.getNome(), mancante);
-            }
-        }
-    }
-
-    private void scalaGiacenzeMagazzino(OrdineCliente ordine) throws FrostlyException {
-        applicaMovimentoMagazzino(ordine, false);
-    }
-
-    private void ripristinaGiacenzeMagazzino(OrdineCliente ordine) throws FrostlyException {
-        applicaMovimentoMagazzino(ordine, true);
-    }
-
-    private void applicaMovimentoMagazzino(OrdineCliente ordine, boolean ripristina) throws FrostlyException {
-        if (ordine == null || ingredienteDAO == null) return;
-
-        Map<Ingrediente, Double> consumiTotali = calcolaConsumiAggregati(ordine);
-
-        // In caso di scarico, controlla prima tutte le giacenze in blocco per evitare scarichi parziali
-        if (!ripristina) {
-            for (Map.Entry<Ingrediente, Double> entry : consumiTotali.entrySet()) {
-                Ingrediente ing = entry.getKey();
-                double richiesto = entry.getValue();
-                if (!ing.haScortaSufficiente(richiesto)) {
-                    double mancante = richiesto - ing.getQuantitaDisponibile();
-                    throw new IngredienteEsauritoException(ing.getNome(), mancante);
-                }
-            }
-        }
-
-        for (Map.Entry<Ingrediente, Double> entry : consumiTotali.entrySet()) {
-            Ingrediente ing = entry.getKey();
-            double quantita = entry.getValue();
-            if (quantita <= 0.0) continue;
-            if (ripristina) {
-                ing.rifornisci(quantita);
-            } else {
-                ing.consuma(quantita);
-            }
-            ingredienteDAO.aggiornaIngrediente(ing);
-        }
-    }
-
-    private Map<Ingrediente, Double> calcolaConsumiAggregati(OrdineCliente ordine) {
-        Map<Ingrediente, Double> totali = new LinkedHashMap<>();
-        if (ordine == null || ingredienteDAO == null) return totali;
-
-        if (!ordine.getVaschette().isEmpty()) {
-            for (VaschettaOrdinata vo : ordine.getVaschette()) {
-                if (vo.getPesoKg() > 0.0) {
-                    accumulaConsumiGelato(totali, vo.getGusti(), vo.getPesoKg(), vo.isConPanna(), vo.isConGranellaBronte());
-                } else {
-                    accumulaConsumiArticoloMenu(totali, vo.getGusti(), vo.getDescrizione(), 1);
-                }
-            }
-        } else if (ordine.getDescrizioneDettagliata() != null && !ordine.getDescrizioneDettagliata().isBlank()) {
-            String[] segmenti = ordine.getDescrizioneDettagliata().split("\\|");
-            for (String seg : segmenti) {
-                String s = seg.trim();
-                if (s.isEmpty()) continue;
-                int qty = 1;
-                java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(\\d+)x\\s+(\\S.*)$").matcher(s);
-                if (m.matches()) {
-                    qty = Integer.parseInt(m.group(1));
-                    s = m.group(2).trim();
-                }
-                if (s.toLowerCase().startsWith("vaschetta")) {
-                    double peso = estraiPesoDaDescrizioneVaschetta(s, ordine.getPesoKg());
-                    List<Gusto> gusti = ordine.getGusto() != null ? List.of(ordine.getGusto()) : List.of();
-                    boolean conPanna = s.toLowerCase().contains("panna");
-                    boolean conGranella = s.toLowerCase().contains("granella");
-                    for (int q = 0; q < qty; q++) {
-                        accumulaConsumiGelato(totali, gusti, peso, conPanna, conGranella);
-                    }
-                } else {
-                    accumulaConsumiArticoloMenu(totali, null, s, qty);
-                }
-            }
-        } else if (ordine.getGusto() != null || ordine.getPesoKg() > 0.0) {
-            List<Gusto> gusti = ordine.getGusto() != null ? List.of(ordine.getGusto()) : List.of();
-            accumulaConsumiGelato(totali, gusti, ordine.getPesoKg(), false, false);
-        }
-        return totali;
-    }
-
-    private double estraiPesoDaDescrizioneVaschetta(String desc, double pesoDefault) {
-        String lower = desc.toLowerCase();
-        if (lower.contains("1000g") || lower.contains("1 kg") || lower.contains("1kg")) return 1.0;
-        if (lower.contains("750g")) return 0.75;
-        if (lower.contains("500g")) return 0.50;
-        if (lower.contains("350g")) return 0.35;
-        return pesoDefault > 0.0 ? pesoDefault : 0.50;
-    }
-
-    private void accumulaConsumiArticoloMenu(Map<Ingrediente, Double> totali, List<Gusto> gusti,
-                                             String descrizione, int quantita) {
-        String nomeProdotto = (gusti != null && !gusti.isEmpty()) ? gusti.get(0).getNome() : null;
-        String categoria = (gusti != null && !gusti.isEmpty()) ? gusti.get(0).getCategoria() : "";
-        if (nomeProdotto == null && descrizione != null) {
-            int idx = descrizione.indexOf('(');
-            nomeProdotto = (idx > 0) ? descrizione.substring(0, idx).trim() : descrizione.trim();
-        }
-        if (nomeProdotto == null || nomeProdotto.isEmpty() || quantita <= 0) return;
-
-        for (Map.Entry<String, Double> entry : CorrelazioneMagazzino.calcolaConsumoArticolo(nomeProdotto, categoria).entrySet()) {
-            aggiungiSePresente(totali, entry.getKey(), entry.getValue() * quantita);
-        }
-
-        if (!CorrelazioneMagazzino.isProdottoEspresso(nomeProdotto, categoria)) {
-            Ingrediente ing = ingredienteDAO.trovaIngredientePerNome(nomeProdotto);
-            if (ing == null) {
-                ing = CorrelazioneMagazzino.trovaArticoloDiretto(ingredienteDAO.caricaTuttiIngredienti(), nomeProdotto);
-            }
-            if (ing != null) {
-                totali.merge(ing, 1.0 * quantita, Double::sum);
-            }
-        }
-    }
-
-    private void accumulaConsumiGelato(Map<Ingrediente, Double> totali, List<Gusto> gusti,
-                                       double pesoKg, boolean conPanna, boolean conGranella) {
-        for (Map.Entry<String, Double> entry : CorrelazioneMagazzino.calcolaConsumoVaschettaGelato(
-                gusti, pesoKg, conPanna, conGranella).entrySet()) {
-            aggiungiSePresente(totali, entry.getKey(), entry.getValue());
-        }
-    }
-
-    private void aggiungiSePresente(Map<Ingrediente, Double> totali, String nomeIngrediente, double quantita) {
-        if (quantita <= 0.0 || ingredienteDAO == null) return;
-        Ingrediente ing = ingredienteDAO.trovaIngredientePerNome(nomeIngrediente);
-        if (ing != null) {
-            totali.merge(ing, quantita, Double::sum);
-        }
+        return convertiOrdineInBean(oc);
     }
 
     /**
@@ -622,14 +365,21 @@ public class OrdiniControl {
      */
     public RiepilogoOrdiniStaffBean ottieniRiepilogoOrdiniStaff() {
         List<OrdineBean> listaOrdinata = new ArrayList<>(visualizzaTuttiOrdini());
-        listaOrdinata.sort((o1, o2) -> {
-            boolean a1 = "IN_ATTESA".equalsIgnoreCase(o1.getStato());
-            boolean a2 = "IN_ATTESA".equalsIgnoreCase(o2.getStato());
-            if (a1 && !a2) return -1;
-            if (!a1 && a2) return 1;
-            String c1 = o1.getCodiceOrdine() != null ? o1.getCodiceOrdine() : "";
-            String c2 = o2.getCodiceOrdine() != null ? o2.getCodiceOrdine() : "";
-            return c2.compareToIgnoreCase(c1);
+        listaOrdinata.sort(new Comparator<OrdineBean>() {
+            @Override
+            public int compare(OrdineBean o1, OrdineBean o2) {
+                boolean a1 = "IN_ATTESA".equalsIgnoreCase(o1.getStato());
+                boolean a2 = "IN_ATTESA".equalsIgnoreCase(o2.getStato());
+                if (a1 && !a2) {
+                    return -1;
+                }
+                if (!a1 && a2) {
+                    return 1;
+                }
+                String c1 = o1.getCodiceOrdine() != null ? o1.getCodiceOrdine() : "";
+                String c2 = o2.getCodiceOrdine() != null ? o2.getCodiceOrdine() : "";
+                return c2.compareToIgnoreCase(c1);
+            }
         });
 
         LocalDate oggi = LocalDate.now();
@@ -646,7 +396,12 @@ public class OrdiniControl {
             if (dataOrd.equals(oggi) || dataOrd.isAfter(oggi)) {
                 ordiniOggi.add(ob);
             } else {
-                storicoPerGiorno.computeIfAbsent(dataOrd, k -> new ArrayList<>()).add(ob);
+                List<OrdineBean> delGiorno = storicoPerGiorno.get(dataOrd);
+                if (delGiorno == null) {
+                    delGiorno = new ArrayList<>();
+                    storicoPerGiorno.put(dataOrd, delGiorno);
+                }
+                delGiorno.add(ob);
                 archiviati++;
             }
         }
@@ -658,30 +413,6 @@ public class OrdiniControl {
         riepilogo.setNumeroInAttesa(ordiniInAttesa.size());
         riepilogo.setNumeroArchiviati(archiviati);
         return riepilogo;
-    }
-
-    private LocalDate estraiDataOrdine(OrdineBean ob) {
-        String raw = ob.getDataRitiro() != null ? ob.getDataRitiro() : "";
-        Matcher mTrx = PATTERN_TRX_DATA.matcher(raw);
-        if (mTrx.find()) {
-            try {
-                return LocalDate.parse(mTrx.group(1), DateTimeFormatter.BASIC_ISO_DATE);
-            } catch (Exception ignored) {
-                // Fallback ai formati successivi
-            }
-        }
-        Matcher mIt = PATTERN_DATA_IT.matcher(raw);
-        if (mIt.find()) {
-            try {
-                return LocalDate.parse(mIt.group(1), FMT_DATA_IT);
-            } catch (Exception ignored) {
-                // Fallback a oggi
-            }
-        }
-        if (raw.toLowerCase().contains("ieri")) {
-            return LocalDate.now().minusDays(1);
-        }
-        return LocalDate.now();
     }
 
     /**
@@ -703,7 +434,7 @@ public class OrdiniControl {
             }
         }
         if (scelti.size() >= carrello.getMaxGustiVaschetta()) {
-            throw new DatiNonValidiException("Hai già raggiunto il limite di " + carrello.getMaxGustiVaschetta()
+            throw new DatiNonValidiException("Hai gia' raggiunto il limite di " + carrello.getMaxGustiVaschetta()
                     + " gusti per questo formato. Rimuovine uno per fare spazio!");
         }
         Gusto g = gustoDAO.trovaGustoPerNome(nomePulito);
@@ -742,7 +473,11 @@ public class OrdiniControl {
         ScontrinoBean scontrino = new ScontrinoBean();
         scontrino.setCodiceOrdine(confermato.getCodiceOrdine());
         scontrino.setCodiceTransazione(esito.getCodiceTransazione());
-        scontrino.setNomeCliente(nomeCliente != null && !nomeCliente.isBlank() ? nomeCliente : email);
+        if (nomeCliente != null && !nomeCliente.isBlank()) {
+            scontrino.setNomeCliente(nomeCliente);
+        } else {
+            scontrino.setNomeCliente(email);
+        }
         scontrino.setDataOra(esito.getDataOra());
         scontrino.setModalitaConsegna(riepilogoConsegna);
         scontrino.setDettaglioProdotti(confermato.getDescrizioneCompleta());
@@ -750,5 +485,215 @@ public class OrdiniControl {
         scontrino.setCircuito(esito.getCircuito());
         scontrino.setCartaMascherata(esito.getCartaMascherata());
         return scontrino;
+    }
+
+    private String generaNuovoCodiceOrdine(List<OrdineCliente> tuttiOrdini) {
+        int maxNum = 0;
+        for (OrdineCliente oc : tuttiOrdini) {
+            String cod = oc.getCodiceOrdine();
+            if (cod != null && cod.startsWith("ORD-")) {
+                try {
+                    int n = Integer.parseInt(cod.substring(4).trim());
+                    if (n > maxNum) {
+                        maxNum = n;
+                    }
+                } catch (NumberFormatException ignored) {
+                    // Ignora formati di codice non numerici
+                }
+            }
+        }
+        return String.format("ORD-%02d", Math.max(maxNum + 1, tuttiOrdini.size() + 1));
+    }
+
+    private List<Gusto> validaERisolviGusti(List<String> nomi) throws FrostlyException {
+        List<Gusto> lista = new ArrayList<>();
+        if (nomi == null || nomi.isEmpty()) {
+            return lista;
+        }
+        for (String ng : nomi) {
+            String nomePulito = ng.trim();
+            if (nomePulito.isEmpty()) {
+                continue;
+            }
+            Gusto g = gustoDAO.trovaGustoPerNome(nomePulito);
+            if (g == null) {
+                throw new RisorsaNonTrovataException("Gusto '" + nomePulito + "' non trovato nel menu.");
+            }
+            if (!g.isDisponibileOggi()) {
+                throw new DatiNonValidiException("Il gusto '" + g.getNome() + "' e' attualmente esaurito.");
+            }
+            lista.add(g);
+        }
+        return lista;
+    }
+
+    private OrdineCliente costruisciOrdineCliente(String codiceOrdine,
+                                                  Cliente cliente,
+                                                  OrdineBean beanInput,
+                                                  boolean aggiornaBean) throws FrostlyException {
+        if (!beanInput.getVaschette().isEmpty()) {
+            List<VaschettaOrdinata> listaVo = new ArrayList<>();
+            for (VaschettaItemBean vib : beanInput.getVaschette()) {
+                List<Gusto> gustiVaschetta = validaERisolviGusti(vib.ottieniGusti());
+                boolean senzaDescrizione = vib.ottieniDescrizione() == null || vib.ottieniDescrizione().isEmpty();
+                if (gustiVaschetta.isEmpty() && !vib.haPanna() && senzaDescrizione) {
+                    throw new DatiNonValidiException(
+                            "Ciascun articolo deve contenere almeno un gusto, la panna o un prodotto del menu.");
+                }
+                VaschettaOrdinata vo = new VaschettaOrdinata(gustiVaschetta, vib.ottieniPesoKg(),
+                        vib.haPanna(), vib.haGranellaBronte(), vib.ottieniDescrizione(), vib.ottieniPrezzo());
+                listaVo.add(vo);
+            }
+            OrdineCliente nuovoOrdine = new OrdineCliente(codiceOrdine, cliente, listaVo, beanInput.getDataRitiro());
+            if (aggiornaBean) {
+                beanInput.setDescrizioneCompleta(nuovoOrdine.getDescrizioneDettagliata());
+                beanInput.setPrezzoTotale(nuovoOrdine.getPrezzoTotale());
+            }
+            return nuovoOrdine;
+        }
+
+        List<String> nomiGusti = beanInput.getNomiGusti();
+        List<Gusto> listaGusti = new ArrayList<>();
+        if (nomiGusti != null && !nomiGusti.isEmpty()) {
+            listaGusti = validaERisolviGusti(nomiGusti);
+        }
+        if (listaGusti.isEmpty() && !beanInput.isConPanna()) {
+            throw new DatiNonValidiException("Selezionare almeno un gusto o la panna montata fresca.");
+        }
+
+        VaschettaComponent decorata = new VaschettaBase(listaGusti, beanInput.getPesoKg());
+        if (beanInput.isConPanna() && !listaGusti.isEmpty()) {
+            decorata = new ConPannaMontataDecorator(decorata);
+        }
+        if (beanInput.isConGranellaBronte()) {
+            decorata = new ConGranellaBronteDecorator(decorata);
+        }
+
+        Gusto principale = null;
+        if (!listaGusti.isEmpty()) {
+            principale = listaGusti.get(0);
+        }
+        OrdineCliente nuovoOrdine = new OrdineCliente(
+                codiceOrdine, cliente, principale, beanInput.getPesoKg(), beanInput.getDataRitiro());
+        nuovoOrdine.setPrezzoTotale(decorata.calcolaPrezzoFinale());
+        nuovoOrdine.setDescrizioneDettagliata(decorata.getDescrizioneCompleta());
+
+        if (aggiornaBean) {
+            beanInput.setDescrizioneCompleta(decorata.getDescrizioneCompleta());
+            beanInput.setPrezzoTotale(decorata.calcolaPrezzoFinale());
+        }
+        return nuovoOrdine;
+    }
+
+    private OrdineBean convertiOrdineInBean(OrdineCliente oc) {
+        OrdineBean b = new OrdineBean();
+        b.setCodiceOrdine(oc.getCodiceOrdine());
+        String email = "";
+        if (oc.getCliente() != null) {
+            email = oc.getCliente().getEmail();
+        }
+        b.setEmailCliente(email);
+        b.setNomeCliente(risolviNomeCliente(oc.getCliente(), email));
+        if (oc.getStato() != null) {
+            b.setStato(oc.getStato().name());
+        } else {
+            b.setStato("APPROVATA");
+        }
+        b.setDataApprovazione(oc.getDataApprovazione());
+        b.setPrezzoTotale(oc.getPrezzoTotale());
+        b.setDescrizioneCompleta(oc.getDescrizioneDettagliata());
+        try {
+            b.setDataRitiro(oc.getDataRitiro());
+            b.setPesoKg(oc.getPesoKg());
+        } catch (DatiNonValidiException ignored) {
+            // Gli ordini gia' salvati possono contenere pesi o date legacy
+        }
+        for (VaschettaOrdinata vo : oc.getVaschette()) {
+            List<String> nomi = new ArrayList<>();
+            for (Gusto g : vo.getGusti()) {
+                nomi.add(g.getNome());
+            }
+            b.aggiungiVaschetta(new VaschettaItemBean(vo.getPesoKg(), nomi, vo.isConPanna(),
+                    vo.isConGranellaBronte(), vo.getDescrizione(), vo.getPrezzo()));
+        }
+        return b;
+    }
+
+    private String risolviNomeCliente(Cliente cli, String email) {
+        Cliente target = cli;
+        boolean nomeGenerico = target == null
+                || "Cliente".equalsIgnoreCase(target.getNome())
+                || target.getCognome() == null
+                || target.getCognome().contains("@");
+        if (nomeGenerico && email != null && !email.isBlank() && utenteDAO != null) {
+            Cliente trovato = utenteDAO.trovaClientePerEmail(email);
+            if (trovato != null) {
+                target = trovato;
+            }
+        }
+        if (target != null) {
+            String n = target.getNome() != null ? target.getNome().trim() : "";
+            String c = target.getCognome() != null ? target.getCognome().trim() : "";
+            String completo = (n + " " + c).trim();
+            if (!completo.isEmpty() && !completo.equalsIgnoreCase("Cliente") && !completo.contains("@")) {
+                return completo;
+            }
+        }
+        if (email != null && !email.isBlank()) {
+            return email;
+        }
+        return "Cliente";
+    }
+
+    private LocalDate estraiDataOrdine(OrdineBean ob) {
+        String raw = ob.getDataRitiro() != null ? ob.getDataRitiro() : "";
+        Matcher mTrx = PATTERN_TRX_DATA.matcher(raw);
+        if (mTrx.find()) {
+            try {
+                return LocalDate.parse(mTrx.group(1), DateTimeFormatter.BASIC_ISO_DATE);
+            } catch (Exception ignored) {
+                // Fallback ai formati successivi
+            }
+        }
+        Matcher mIt = PATTERN_DATA_IT.matcher(raw);
+        if (mIt.find()) {
+            try {
+                return LocalDate.parse(mIt.group(1), FMT_DATA_IT);
+            } catch (Exception ignored) {
+                // Fallback a oggi
+            }
+        }
+        if (raw.toLowerCase(Locale.ROOT).contains("ieri")) {
+            return LocalDate.now().minusDays(1);
+        }
+        return LocalDate.now();
+    }
+
+    private SessionManager verificaAutorizzazioneStaff(String messaggioErrore)
+            throws OperazioneNonAutorizzataException {
+        SessionManager sessione = SessionManager.getInstance();
+        String ruolo = sessione.getRuoloUtenteLoggato();
+        boolean eStaff = sessione.isUtenteLoggato()
+                && (LoginControl.RUOLO_MAESTRO.equalsIgnoreCase(ruolo)
+                || LoginControl.RUOLO_DIPENDENTE.equalsIgnoreCase(ruolo));
+        if (!eStaff) {
+            throw new OperazioneNonAutorizzataException(messaggioErrore);
+        }
+        return sessione;
+    }
+
+    private String risolviNomeOperatore(SessionManager sessione, String operatoreParametro) {
+        String nomeSessione = sessione.getNomeUtenteLoggato();
+        if (nomeSessione != null && !nomeSessione.isBlank()) {
+            return nomeSessione.trim();
+        }
+        if (operatoreParametro != null && !operatoreParametro.isBlank()) {
+            return operatoreParametro.trim();
+        }
+        return "Staff Frostly";
+    }
+
+    private String oraCorrente() {
+        return "Oggi " + LocalTime.now().format(TIME_FMT);
     }
 }

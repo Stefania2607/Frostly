@@ -1,5 +1,9 @@
 package view;
 
+import bean.ConfigurazioneGenerazioneTurniBean;
+import bean.DipendenteBean;
+import bean.FabbisognoTurnoBean;
+import control.applicativo.GenerazioneTurniControl;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -24,42 +28,38 @@ import javafx.scene.layout.VBox;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 import javafx.stage.Window;
-import bean.DipendenteBean;
-import model.ConfigurazioneGenerazioneTurni;
-import model.ConfigurazioneGenerazioneTurni.ModalitaGenerazione;
-import model.ConfigurazioneGenerazioneTurni.PrioritaOttimizzazione;
-import model.FabbisognoTurno;
-import model.MansioneDipendente;
 
 /**
  * Finestre di configurazione per la generazione automatica dei turni e per i fabbisogni di copertura.
+ * Comunica esclusivamente tramite Bean (rispetto rigoroso del BCE).
  */
 public final class GeneratoreTurniView {
 
     private static final DateTimeFormatter FMT_DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final String[] NOMI_GIORNI = {"Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì", "Sabato", "Domenica"};
-    private static final String[] NOMI_FASCE = {"Mattina (07–14)", "Pomeriggio (14–20)", "Pom./Sera (16–00)", "Serale (20–00)", "Extra Weekend (10–18)"};
+    private static final String[] NOMI_FASCE = {
+            "Mattina (07–14)", "Pomeriggio (14–20)", "Pom./Sera (16–00)", "Serale (20–00)", "Extra Weekend (10–18)"
+    };
+
+    private static final String DESC_COPERTURA_PRIORITARIA = "Copertura prioritaria (predefinita)";
+    private static final String DESC_PIANIFICAZIONE_EQUILIBRATA = "Pianificazione equilibrata";
+    private static final String DESC_MONTE_ORE_PRIORITARIO = "Monte ore prioritario";
+
+    private static final String MANSIONE_BANCO = "BANCO";
+    private static final String MANSIONE_LABORATORIO = "LABORATORIO";
+    private static final String MANSIONE_RESPONSABILE = "RESPONSABILE";
 
     private GeneratoreTurniView() {
     }
 
     /**
-     * Apre la finestra di configurazione del generatore automatico di turni.
+     * Apre la finestra di configurazione del generatore automatico di turni usando solo Bean.
      */
     public static void apriDialogConfigurazioneBean(Window owner,
                                                     LocalDate lunediSettimana,
                                                     List<DipendenteBean> dipendenti,
                                                     Runnable onApriFabbisogni,
-                                                    Consumer<bean.ConfigurazioneGenerazioneTurniBean> onAvviaGenerazione) {
-        apriDialogConfigurazione(owner, lunediSettimana, dipendenti, onApriFabbisogni, cfg ->
-                onAvviaGenerazione.accept(control.applicativo.GestioneTurniEmergenzeControl.toConfigurazioneBean(cfg)));
-    }
-
-    public static void apriDialogConfigurazione(Window owner,
-                                                LocalDate lunediSettimana,
-                                                List<DipendenteBean> dipendenti,
-                                                Runnable onApriFabbisogni,
-                                                Consumer<ConfigurazioneGenerazioneTurni> onAvviaGenerazione) {
+                                                    Consumer<ConfigurazioneGenerazioneTurniBean> onAvviaGenerazione) {
         Stage popup = new Stage();
         popup.initModality(Modality.APPLICATION_MODAL);
         popup.setTitle("Frostly — Genera turni automaticamente");
@@ -81,11 +81,14 @@ public final class GeneratoreTurniView {
                 + "-fx-background-color: rgba(35,32,40,0.85); -fx-padding: 7 12; -fx-background-radius: 10;");
 
         // Avviso dipendenti senza monte ore configurato
-        List<String> nonConfigurati = dipendenti == null ? List.of()
-                : dipendenti.stream()
-                .filter(d -> d.isAttivo() && !d.getConfigurazioneOre().isConfigurato())
-                .map(d -> d.getNome() + " " + d.getCognome())
-                .toList();
+        List<String> nonConfigurati = new java.util.ArrayList<>();
+        if (dipendenti != null) {
+            for (DipendenteBean d : dipendenti) {
+                if (d.isAttivo() && !d.isOreConfigurate()) {
+                    nonConfigurati.add(d.getNome() + " " + d.getCognome());
+                }
+            }
+        }
 
         VBox boxAvvisoNonCfg = new VBox(3);
         if (!nonConfigurati.isEmpty()) {
@@ -133,7 +136,7 @@ public final class GeneratoreTurniView {
         cbStep.setValue(60);
         cbStep.setPrefWidth(72);
         Spinner<Integer> spChiusura = new Spinner<>(1, 6,
-                new control.applicativo.GestioneTurniEmergenzeControl().caricaCoperturaFlessibile().getPersonaleMinimoChiusura());
+                new GenerazioneTurniControl().getPersonaleMinimoChiusuraFlessibile());
         spChiusura.setPrefWidth(66);
 
         HBox rowFlex1 = new HBox(8,
@@ -142,7 +145,9 @@ public final class GeneratoreTurniView {
                 new Label("Step (min):"), cbStep);
         rowFlex1.setAlignment(Pos.CENTER_LEFT);
         for (javafx.scene.Node n : rowFlex1.getChildren()) {
-            if (n instanceof Label l) l.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #ded7cd;");
+            if (n instanceof Label l) {
+                l.setStyle("-fx-font-size: 11.5px; -fx-text-fill: #ded7cd;");
+            }
         }
         HBox rowFlex2 = new HBox(8,
                 new Label("Personale minimo in chiusura (22:00–00:00):"), spChiusura);
@@ -164,7 +169,7 @@ public final class GeneratoreTurniView {
 
         boxTipo.getChildren().addAll(lblTipo, rbStandard, rbFlessibile, boxParamFlessibili);
 
-        // Modalita' di generazione (coerenti con la gestione dei turni esistenti)
+        // Modalita' di generazione
         VBox boxModalita = new VBox(7);
         boxModalita.setStyle("-fx-background-color: rgba(24,22,28,0.88); -fx-border-color: rgba(186,164,135,0.25); "
                 + "-fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 10 14;");
@@ -205,10 +210,10 @@ public final class GeneratoreTurniView {
 
         ComboBox<String> comboPriorita = new ComboBox<>();
         comboPriorita.getItems().addAll(
-                PrioritaOttimizzazione.COPERTURA_PRIORITARIA.getDescrizione(),
-                PrioritaOttimizzazione.PIANIFICAZIONE_EQUILIBRATA.getDescrizione(),
-                PrioritaOttimizzazione.MONTE_ORE_PRIORITARIO.getDescrizione());
-        comboPriorita.setValue(PrioritaOttimizzazione.COPERTURA_PRIORITARIA.getDescrizione());
+                DESC_COPERTURA_PRIORITARIA,
+                DESC_PIANIFICAZIONE_EQUILIBRATA,
+                DESC_MONTE_ORE_PRIORITARIO);
+        comboPriorita.setValue(DESC_COPERTURA_PRIORITARIA);
         comboPriorita.setMaxWidth(Double.MAX_VALUE);
 
         HBox rigaRiposo = new HBox(10);
@@ -242,37 +247,41 @@ public final class GeneratoreTurniView {
                 + "-fx-border-radius: 12; -fx-background-radius: 12; -fx-padding: 7 16; -fx-cursor: hand;");
         btnAnnulla.setOnAction(e -> popup.close());
 
-        final ConfigurazioneGenerazioneTurni[] risultatoScelto = {null};
+        final ConfigurazioneGenerazioneTurniBean[] risultatoScelto = {null};
 
         Button btnGenera = new Button("✨ Genera anteprima");
         btnGenera.setStyle("-fx-background-color: #baa487; -fx-text-fill: #141312; -fx-font-weight: bold; "
                 + "-fx-background-radius: 12; -fx-padding: 8 20; -fx-cursor: hand;");
         btnGenera.setOnAction(e -> {
-            ModalitaGenerazione mod = rbSoloScoperti.isSelected()
-                    ? ModalitaGenerazione.SOLO_SCOPERTI
-                    : (rbNonBloccati.isSelected() ? ModalitaGenerazione.RIGENERA_NON_BLOCCATI : ModalitaGenerazione.INTERA_SETTIMANA);
-
-            String selPri = comboPriorita.getValue();
-            PrioritaOttimizzazione pri = PrioritaOttimizzazione.COPERTURA_PRIORITARIA;
-            if (PrioritaOttimizzazione.PIANIFICAZIONE_EQUILIBRATA.getDescrizione().equals(selPri)) {
-                pri = PrioritaOttimizzazione.PIANIFICAZIONE_EQUILIBRATA;
-            } else if (PrioritaOttimizzazione.MONTE_ORE_PRIORITARIO.getDescrizione().equals(selPri)) {
-                pri = PrioritaOttimizzazione.MONTE_ORE_PRIORITARIO;
+            String mod;
+            if (rbSoloScoperti.isSelected()) {
+                mod = "SOLO_SCOPERTI";
+            } else if (rbNonBloccati.isSelected()) {
+                mod = "RIGENERA_NON_BLOCCATI";
+            } else {
+                mod = "INTERA_SETTIMANA";
             }
 
-            ConfigurazioneGenerazioneTurni cfg = new ConfigurazioneGenerazioneTurni(mod, pri);
+            String selPri = comboPriorita.getValue();
+            String pri = "COPERTURA_PRIORITARIA";
+            if (DESC_PIANIFICAZIONE_EQUILIBRATA.equals(selPri)) {
+                pri = "PIANIFICAZIONE_EQUILIBRATA";
+            } else if (DESC_MONTE_ORE_PRIORITARIO.equals(selPri)) {
+                pri = "MONTE_ORE_PRIORITARIO";
+            }
+
+            ConfigurazioneGenerazioneTurniBean cfg = new ConfigurazioneGenerazioneTurniBean();
+            cfg.setModalita(mod);
+            cfg.setPriorita(pri);
             cfg.setRiposoMinimoOre(spinRiposo.getValue());
             if (rbFlessibile.isSelected()) {
-                cfg.setTipoGenerazione(ConfigurazioneGenerazioneTurni.TipoGenerazione.FLESSIBILE);
+                cfg.setTipoGenerazione("FLESSIBILE");
                 cfg.setDurataMinimaOreFlessibile(spDurMin.getValue());
                 cfg.setDurataMassimaOreFlessibile(Math.max(spDurMin.getValue(), spDurMax.getValue()));
                 cfg.setIncrementoMinutiFlessibile(cbStep.getValue());
-                control.applicativo.GestioneTurniEmergenzeControl tc = new control.applicativo.GestioneTurniEmergenzeControl();
-                model.ConfigurazioneCoperturaFlessibile cov = tc.caricaCoperturaFlessibile();
-                cov.setPersonaleMinimoChiusura(spChiusura.getValue());
-                tc.salvaCoperturaFlessibile(cov);
+                new GenerazioneTurniControl().aggiornaPersonaleMinimoChiusuraFlessibile(spChiusura.getValue());
             } else {
-                cfg.setTipoGenerazione(ConfigurazioneGenerazioneTurni.TipoGenerazione.STANDARD_CATALOGO);
+                cfg.setTipoGenerazione("STANDARD_CATALOGO");
             }
             risultatoScelto[0] = cfg;
             popup.close();
@@ -294,31 +303,11 @@ public final class GeneratoreTurniView {
 
     /**
      * Dialog per configurare il fabbisogno di personale (totale e minimi per mansione)
-     * per ciascun giorno e fascia oraria del catalogo.
+     * per ciascun giorno e fascia oraria del catalogo, usando esclusivamente FabbisognoTurnoBean.
      */
     public static void apriDialogConfiguraFabbisogniBean(Window owner,
-                                                         Map<String, bean.FabbisognoTurnoBean> fabbisogniCorrenti,
-                                                         Consumer<Map<String, bean.FabbisognoTurnoBean>> onSalva) {
-        Map<String, FabbisognoTurno> modelli = new java.util.LinkedHashMap<>();
-        if (fabbisogniCorrenti != null) {
-            for (Map.Entry<String, bean.FabbisognoTurnoBean> e : fabbisogniCorrenti.entrySet()) {
-                modelli.put(e.getKey(), control.applicativo.GestioneTurniEmergenzeControl.fromFabbisognoBean(e.getValue()));
-            }
-        }
-        apriDialogConfiguraFabbisogni(owner, modelli, nuoviModelli -> {
-            Map<String, bean.FabbisognoTurnoBean> nuoviBean = new java.util.LinkedHashMap<>();
-            if (nuoviModelli != null) {
-                for (Map.Entry<String, FabbisognoTurno> e : nuoviModelli.entrySet()) {
-                    nuoviBean.put(e.getKey(), control.applicativo.GestioneTurniEmergenzeControl.toFabbisognoBean(e.getValue()));
-                }
-            }
-            onSalva.accept(nuoviBean);
-        });
-    }
-
-    public static void apriDialogConfiguraFabbisogni(Window owner,
-                                                     Map<String, FabbisognoTurno> fabbisogniCorrenti,
-                                                     Consumer<Map<String, FabbisognoTurno>> onSalva) {
+                                                         Map<String, FabbisognoTurnoBean> fabbisogniCorrenti,
+                                                         Consumer<Map<String, FabbisognoTurnoBean>> onSalva) {
         Stage popup = new Stage();
         popup.initModality(Modality.APPLICATION_MODAL);
         popup.setTitle("Frostly — Fabbisogno di Copertura Turni");
@@ -326,12 +315,12 @@ public final class GeneratoreTurniView {
             popup.initOwner(owner);
         }
 
-        Map<String, FabbisognoTurno> working = new LinkedHashMap<>();
+        Map<String, FabbisognoTurnoBean> working = new LinkedHashMap<>();
         for (DayOfWeek g : DayOfWeek.values()) {
             for (int f = 0; f < 5; f++) {
-                String k = FabbisognoTurno.chiave(g, f);
-                FabbisognoTurno src = fabbisogniCorrenti != null ? fabbisogniCorrenti.get(k) : null;
-                working.put(k, src != null ? src.copia() : FabbisognoTurno.predefinito(g, f));
+                String k = g.getValue() + "_" + f;
+                FabbisognoTurnoBean src = fabbisogniCorrenti != null ? fabbisogniCorrenti.get(k) : null;
+                working.put(k, copiaOCreaPredefinito(src, g, f));
             }
         }
 
@@ -366,8 +355,8 @@ public final class GeneratoreTurniView {
                 if (f == 4 && !weekend) {
                     continue;
                 }
-                String chiave = FabbisognoTurno.chiave(dow, f);
-                FabbisognoTurno fab = working.get(chiave);
+                String chiave = dow.getValue() + "_" + f;
+                FabbisognoTurnoBean fab = working.get(chiave);
 
                 Label lblSlot = new Label(NOMI_GIORNI[gIdx] + " • " + NOMI_FASCE[f]);
                 lblSlot.setStyle("-fx-font-size: 11.5px; -fx-font-weight: bold; -fx-text-fill: #f5ebe0;");
@@ -376,17 +365,17 @@ public final class GeneratoreTurniView {
                 spTot.setPrefWidth(72);
                 spTot.valueProperty().addListener((obs, o, n) -> fab.setTotaleRichiesto(n));
 
-                Spinner<Integer> spBanco = new Spinner<>(0, 10, fab.getMinimoMansione(MansioneDipendente.BANCO));
+                Spinner<Integer> spBanco = new Spinner<>(0, 10, getMinimoMansione(fab, MANSIONE_BANCO));
                 spBanco.setPrefWidth(72);
-                spBanco.valueProperty().addListener((obs, o, n) -> fab.setMinimoMansione(MansioneDipendente.BANCO, n));
+                spBanco.valueProperty().addListener((obs, o, n) -> fab.getMinimiPerMansione().put(MANSIONE_BANCO, n));
 
-                Spinner<Integer> spLab = new Spinner<>(0, 10, fab.getMinimoMansione(MansioneDipendente.LABORATORIO));
+                Spinner<Integer> spLab = new Spinner<>(0, 10, getMinimoMansione(fab, MANSIONE_LABORATORIO));
                 spLab.setPrefWidth(72);
-                spLab.valueProperty().addListener((obs, o, n) -> fab.setMinimoMansione(MansioneDipendente.LABORATORIO, n));
+                spLab.valueProperty().addListener((obs, o, n) -> fab.getMinimiPerMansione().put(MANSIONE_LABORATORIO, n));
 
-                Spinner<Integer> spResp = new Spinner<>(0, 5, fab.getMinimoMansione(MansioneDipendente.RESPONSABILE));
+                Spinner<Integer> spResp = new Spinner<>(0, 5, getMinimoMansione(fab, MANSIONE_RESPONSABILE));
                 spResp.setPrefWidth(72);
-                spResp.valueProperty().addListener((obs, o, n) -> fab.setMinimoMansione(MansioneDipendente.RESPONSABILE, n));
+                spResp.valueProperty().addListener((obs, o, n) -> fab.getMinimiPerMansione().put(MANSIONE_RESPONSABILE, n));
 
                 grid.add(lblSlot, 0, row);
                 grid.add(spTot, 1, row);
@@ -426,5 +415,32 @@ public final class GeneratoreTurniView {
         popup.setScene(scene);
         TemaProvenzaHelper.applicaSeGui2(scene);
         popup.showAndWait();
+    }
+
+    private static FabbisognoTurnoBean copiaOCreaPredefinito(FabbisognoTurnoBean src, DayOfWeek g, int f) {
+        FabbisognoTurnoBean bean = new FabbisognoTurnoBean();
+        bean.setGiornoValore(g.getValue());
+        bean.setIndiceFascia(f);
+        if (src != null) {
+            bean.setTotaleRichiesto(src.getTotaleRichiesto());
+            bean.setMinimiPerMansione(src.getMinimiPerMansione());
+        } else {
+            boolean weekend = DayOfWeek.SATURDAY.equals(g) || DayOfWeek.SUNDAY.equals(g);
+            if (f == 4 && !weekend) {
+                bean.setTotaleRichiesto(0);
+            } else {
+                bean.setTotaleRichiesto(1);
+                bean.getMinimiPerMansione().put(MANSIONE_BANCO, 1);
+            }
+        }
+        return bean;
+    }
+
+    private static int getMinimoMansione(FabbisognoTurnoBean bean, String mansione) {
+        if (bean == null || bean.getMinimiPerMansione() == null) {
+            return 0;
+        }
+        Integer val = bean.getMinimiPerMansione().get(mansione);
+        return val != null ? val : 0;
     }
 }

@@ -2,7 +2,7 @@ package view;
 
 import bean.NotificaBean;
 import bean.OrdineBean;
-import control.applicativo.OrdiniControl;
+import control.applicativo.ChatOrdineControl;
 import frostly.exception.FrostlyException;
 import java.util.List;
 import javafx.geometry.Pos;
@@ -61,18 +61,26 @@ public final class ChatOrdineView {
 
         Runnable ricaricaMessaggi = () -> {
             boxMessaggi.getChildren().clear();
-            List<NotificaBean> lista = new OrdiniControl().caricaMessaggiChatOrdine(item.getCodiceOrdine(), emailCliente);
-            if (lista.isEmpty()) {
-                Label vuoto = new Label(vistaStaff
-                        ? "Nessun messaggio ancora. Invia un aggiornamento al cliente qui sotto."
-                        : "Nessun messaggio ancora. Scrivi alla gelateria se hai bisogno di assistenza sull'ordine.");
-                vuoto.setWrapText(true);
-                vuoto.setStyle("-fx-font-size: 12.5px; -fx-text-fill: #8e8e93; -fx-padding: 20 8;");
-                boxMessaggi.getChildren().add(vuoto);
-            } else {
-                for (NotificaBean m : lista) {
-                    boxMessaggi.getChildren().add(creaBollaMessaggio(m, vistaStaff));
+            try {
+                List<NotificaBean> lista = new ChatOrdineControl()
+                        .caricaMessaggiChatOrdine(item.getCodiceOrdine(), emailCliente);
+                if (lista.isEmpty()) {
+                    Label vuoto = new Label(vistaStaff
+                            ? "Nessun messaggio ancora. Invia un aggiornamento al cliente qui sotto."
+                            : "Nessun messaggio ancora. Scrivi alla gelateria se hai bisogno di assistenza sull'ordine.");
+                    vuoto.setWrapText(true);
+                    vuoto.setStyle("-fx-font-size: 12.5px; -fx-text-fill: #8e8e93; -fx-padding: 20 8;");
+                    boxMessaggi.getChildren().add(vuoto);
+                } else {
+                    for (NotificaBean m : lista) {
+                        boxMessaggi.getChildren().add(creaBollaMessaggio(m, vistaStaff));
+                    }
                 }
+            } catch (FrostlyException ex) {
+                Label errore = new Label("⚠️ " + ex.getMessage());
+                errore.setWrapText(true);
+                errore.setStyle("-fx-font-size: 12.5px; -fx-text-fill: #fca5a5; -fx-padding: 20 8;");
+                boxMessaggi.getChildren().add(errore);
             }
             TemaProvenzaHelper.applicaSeGui2(boxMessaggi);
             javafx.application.Platform.runLater(() -> scroll.setVvalue(1.0));
@@ -95,7 +103,7 @@ public final class ChatOrdineView {
             lblErrore.setManaged(false);
             try {
                 String mittente = SessionManager.getInstance().getNomeUtenteLoggato();
-                new OrdiniControl().inviaMessaggioChatOrdine(
+                new ChatOrdineControl().inviaMessaggioChatOrdine(
                         item.getCodiceOrdine(), emailCliente, mittente, vistaStaff, txtInput.getText());
                 txtInput.clear();
                 ricaricaMessaggi.run();
@@ -131,7 +139,7 @@ public final class ChatOrdineView {
         HBox footer = new HBox(10, btnAggiorna, sp, btnChiudi);
         footer.setAlignment(Pos.CENTER_LEFT);
 
-        boolean clienteSolaLettura = !vistaStaff && !OrdiniControl.isOrdineAttivoPerChatCliente(item);
+        boolean clienteSolaLettura = !vistaStaff && !ChatOrdineControl.isOrdineAttivoPerChatCliente(item);
         VBox root = new VBox(10, header, scroll);
         if (vistaStaff) {
             HBox presets = new HBox(8,
@@ -176,10 +184,15 @@ public final class ChatOrdineView {
                     setStyle("-fx-background-color: transparent;");
                     return;
                 }
-                OrdiniControl ctrl = new OrdiniControl();
-                List<NotificaBean> msgs = ctrl.caricaMessaggiChatOrdine(item.getCodiceOrdine(), item.getEmailCliente());
+                ChatOrdineControl chatCtrl = new ChatOrdineControl();
+                List<NotificaBean> msgs;
+                try {
+                    msgs = chatCtrl.caricaMessaggiChatOrdine(item.getCodiceOrdine(), item.getEmailCliente());
+                } catch (FrostlyException ignored) {
+                    msgs = List.of();
+                }
                 int nMsg = msgs.size();
-                boolean attivo = OrdiniControl.isOrdineAttivoPerChatCliente(item);
+                boolean attivo = ChatOrdineControl.isOrdineAttivoPerChatCliente(item);
 
                 Label lblCod = new Label(item.getCodiceOrdine());
                 lblCod.setMinWidth(Region.USE_PREF_SIZE);
