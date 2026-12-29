@@ -8,7 +8,7 @@ import bean.TurnoBean;
 import control.applicativo.CalcolatoreOreSettimanali;
 import control.applicativo.GenerazioneTurniApplicativo;
 import control.applicativo.GestioneIndisponibilitaControl;
-import control.applicativo.GestioneTurniControl;
+import control.applicativo.GestioneTurniApplicativo;
 import control.applicativo.LoginControl;
 import control.applicativo.MotorePianificazioneTurni;
 import dao.ArchivioMemoria;
@@ -49,7 +49,7 @@ class GeneratoreTurniTest {
     private static final LocalDate LUNEDI_W1 = LocalDate.of(2026, 11, 23);
     private static final LocalDate LUNEDI_W2 = LocalDate.of(2026, 11, 30);
 
-    private GestioneTurniControl ctrl;
+    private GestioneTurniApplicativo ctrl;
     private GenerazioneTurniApplicativo genCtrl;
     private GestioneIndisponibilitaControl indCtrl;
     private UtenteDAOMemory utenteDao;
@@ -65,7 +65,7 @@ class GeneratoreTurniTest {
         turnoDao = new TurnoDAOMemory();
         EmergenzaDAOMemory emergenzaDao = new EmergenzaDAOMemory();
         NotificaDAOMemory notificaDao = new NotificaDAOMemory();
-        ctrl = new GestioneTurniControl(turnoDao, utenteDao, notificaDao);
+        ctrl = new GestioneTurniApplicativo(turnoDao, utenteDao, notificaDao);
         genCtrl = new GenerazioneTurniApplicativo(turnoDao, utenteDao);
         indCtrl = new GestioneIndisponibilitaControl(emergenzaDao, turnoDao, utenteDao, notificaDao);
         SessionManager.getInstance().impostaSessione(

@@ -4,7 +4,7 @@ import bean.EmergenzaBean;
 import bean.IngredienteBean;
 import bean.TurnoBean;
 import control.applicativo.GestioneEmergenzeControl;
-import control.applicativo.GestioneTurniControl;
+import control.applicativo.GestioneTurniApplicativo;
 import control.applicativo.MagazzinoControl;
 import frostly.exception.FrostlyException;
 import java.util.Scanner;
@@ -16,13 +16,13 @@ import java.util.Scanner;
 public class TurniEmergenzeControlCLI {
 
     private final Scanner scanner;
-    private final GestioneTurniControl turniControl;
+    private final GestioneTurniApplicativo turniControl;
     private final GestioneEmergenzeControl emergenzeControl;
     private final MagazzinoControl magazzinoControl;
 
     public TurniEmergenzeControlCLI(Scanner scanner) {
         this.scanner = scanner;
-        this.turniControl = new GestioneTurniControl();
+        this.turniControl = new GestioneTurniApplicativo();
         this.emergenzeControl = new GestioneEmergenzeControl();
         this.magazzinoControl = new MagazzinoControl();
     }

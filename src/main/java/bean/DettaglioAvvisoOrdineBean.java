@@ -131,6 +131,7 @@ public class DettaglioAvvisoOrdineBean {
 
     private Double prezzoTotale;
     private final List<RigaArticoloOrdine> articoli = new ArrayList<>();
+    private int totalePezzi;
     private String notaInformativaFooter;
 
     public static String formattaEuro(double importo) {
@@ -331,11 +332,11 @@ public class DettaglioAvvisoOrdineBean {
     }
 
     public int getTotalePezzi() {
-        int somma = 0;
-        for (RigaArticoloOrdine r : articoli) {
-            somma += r.getQuantita();
-        }
-        return somma;
+        return totalePezzi;
+    }
+
+    public void setTotalePezzi(int totalePezzi) {
+        this.totalePezzi = totalePezzi;
     }
 
     public String getNotaInformativaFooter() {

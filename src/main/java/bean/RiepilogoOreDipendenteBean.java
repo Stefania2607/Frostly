@@ -26,19 +26,13 @@ public class RiepilogoOreDipendenteBean {
     private final double percentualeProgresso;
     private final int numeroTurniSettimana;
     private final Integer maxTurniSettimanali;
-
-    public RiepilogoOreDipendenteBean(String email,
-                                     String nomeCompleto,
-                                     double oreAssegnate,
-                                     ConfigurazioneOreDipendente configurazioneOre,
-                                     DisponibilitaDipendente disponibilita,
-                                     StatoMonteOre stato,
-                                     String messaggioStato,
-                                     double percentualeProgresso,
-                                     int numeroTurniSettimana) {
-        this(email, nomeCompleto, oreAssegnate, configurazioneOre, disponibilita,
-                stato, messaggioStato, percentualeProgresso, numeroTurniSettimana, null);
-    }
+    private final boolean oltreMaxTurni;
+    private final double scostamentoOre;
+    private final boolean fuoriTolleranza;
+    private final String iniziali;
+    private final boolean configurato;
+    private final String etichettaObiettivo;
+    private final String riepilogoDisponibilita;
 
     public RiepilogoOreDipendenteBean(String email,
                                      String nomeCompleto,
@@ -49,7 +43,14 @@ public class RiepilogoOreDipendenteBean {
                                      String messaggioStato,
                                      double percentualeProgresso,
                                      int numeroTurniSettimana,
-                                     Integer maxTurniSettimanali) {
+                                     Integer maxTurniSettimanali,
+                                     boolean oltreMaxTurni,
+                                     double scostamentoOre,
+                                     boolean fuoriTolleranza,
+                                     String iniziali,
+                                     boolean configurato,
+                                     String etichettaObiettivo,
+                                     String riepilogoDisponibilita) {
         this.email = email;
         this.nomeCompleto = nomeCompleto;
         this.oreAssegnate = oreAssegnate;
@@ -60,6 +61,13 @@ public class RiepilogoOreDipendenteBean {
         this.percentualeProgresso = percentualeProgresso;
         this.numeroTurniSettimana = numeroTurniSettimana;
         this.maxTurniSettimanali = maxTurniSettimanali;
+        this.oltreMaxTurni = oltreMaxTurni;
+        this.scostamentoOre = scostamentoOre;
+        this.fuoriTolleranza = fuoriTolleranza;
+        this.iniziali = iniziali;
+        this.configurato = configurato;
+        this.etichettaObiettivo = etichettaObiettivo;
+        this.riepilogoDisponibilita = riepilogoDisponibilita;
     }
 
     public String getEmail() {
@@ -103,7 +111,7 @@ public class RiepilogoOreDipendenteBean {
     }
 
     public boolean isOltreMaxTurni() {
-        return maxTurniSettimanali != null && maxTurniSettimanali > 0 && numeroTurniSettimana > maxTurniSettimanali;
+        return oltreMaxTurni;
     }
 
     /**
@@ -111,56 +119,27 @@ public class RiepilogoOreDipendenteBean {
      * positivo se sopra il massimo, negativo se sotto il minimo, 0 nel range.
      */
     public double getScostamentoOre() {
-        if (configurazioneOre == null || !configurazioneOre.isConfigurato()) {
-            return 0.0;
-        }
-        if (oreAssegnate > configurazioneOre.getOreMassime() + 0.005) {
-            return ConfigurazioneOreDipendente.arrotonda(oreAssegnate - configurazioneOre.getOreMassime());
-        }
-        if (oreAssegnate + 0.005 < configurazioneOre.getOreMinime()) {
-            return ConfigurazioneOreDipendente.arrotonda(oreAssegnate - configurazioneOre.getOreMinime());
-        }
-        return 0.0;
+        return scostamentoOre;
     }
 
     public boolean isFuoriTolleranza() {
-        if (configurazioneOre == null || !configurazioneOre.isConfigurato()) {
-            return false;
-        }
-        return oreAssegnate > configurazioneOre.getMassimoConTolleranza() + 0.005
-                || oreAssegnate + 0.005 < configurazioneOre.getMinimoConTolleranza();
+        return fuoriTolleranza;
     }
 
     public String getIniziali() {
-        if (nomeCompleto == null || nomeCompleto.isBlank()) {
-            return "ST";
-        }
-        String[] parti = nomeCompleto.trim().split("\\s+");
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < Math.min(2, parti.length); i++) {
-            if (!parti[i].isEmpty()) {
-                sb.append(Character.toUpperCase(parti[i].charAt(0)));
-            }
-        }
-        return sb.length() > 0 ? sb.toString() : "ST";
+        return iniziali;
     }
 
     public boolean isConfigurato() {
-        return configurazioneOre != null && configurazioneOre.isConfigurato();
+        return configurato;
     }
 
     public String getEtichettaObiettivo() {
-        if (configurazioneOre == null) {
-            return "Non configurato";
-        }
-        return configurazioneOre.getEtichettaObiettivo();
+        return etichettaObiettivo;
     }
 
     public String getRiepilogoDisponibilita() {
-        if (disponibilita == null) {
-            return "Sempre disponibile";
-        }
-        return disponibilita.getRiepilogoSintetico();
+        return riepilogoDisponibilita;
     }
 
     public static String formattaOre(double ore) {

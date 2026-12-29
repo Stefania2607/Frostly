@@ -1,10 +1,8 @@
 package control.applicativo;
 
-import bean.GustoBean;
 import bean.IngredienteBean;
 import bean.RiepilogoMagazzinoBean;
 import dao.DAOFactory;
-import dao.GustoDAO;
 import dao.IngredienteDAO;
 import frostly.exception.DatiNonValidiException;
 import frostly.exception.FrostlyException;
@@ -32,19 +30,13 @@ public class MagazzinoControl {
     private static final Pattern PATTERN_QUANTITA_RIGA = Pattern.compile("^(\\d+)x\\s+(\\S.*)$");
 
     private final IngredienteDAO ingredienteDAO;
-    private final GustoDAO gustoDAO;
 
     public MagazzinoControl() {
-        this(DAOFactory.getIngredienteDAO(), DAOFactory.getGustoDAO());
+        this(DAOFactory.getIngredienteDAO());
     }
 
-    public static String inferisciCategoriaIngrediente(String nome, String unita) {
-        return Ingrediente.inferisciCategoria(nome, unita);
-    }
-
-    public MagazzinoControl(IngredienteDAO ingredienteDAO, GustoDAO gustoDAO) {
+    public MagazzinoControl(IngredienteDAO ingredienteDAO) {
         this.ingredienteDAO = ingredienteDAO;
-        this.gustoDAO = gustoDAO;
     }
 
     public List<IngredienteBean> visualizzaMagazzino() {
@@ -111,26 +103,6 @@ public class MagazzinoControl {
 
     public void rifornisciUrgente(String nomeIngrediente) throws FrostlyException {
         rifornisciIngredienteMagazzino(nomeIngrediente, QUANTITA_RIFORNIMENTO_URGENTE);
-    }
-
-    public GustoBean avviaProduzioneGusto(String nomeGusto, int numeroVaschette) throws FrostlyException {
-        if (numeroVaschette <= 0) {
-            throw new DatiNonValidiException("Il numero di vaschette da produrre deve essere maggiore di zero.");
-        }
-        Gusto gusto = gustoDAO.trovaGustoPerNome(nomeGusto);
-        if (gusto == null) {
-            throw new RisorsaNonTrovataException("Gusto non trovato: " + nomeGusto);
-        }
-
-        gusto.getRicetta().consumaIngredientiPerProduzione(numeroVaschette);
-        gusto.incrementaProduzione(numeroVaschette);
-
-        for (Ingrediente ing : ingredienteDAO.caricaTuttiIngredienti()) {
-            ingredienteDAO.aggiornaIngrediente(ing);
-        }
-
-        return new GustoBean(gusto.getNome(), gusto.getDescrizione(), gusto.getAllergeni(),
-                gusto.getPrezzoAlKg(), gusto.isDisponibileOggi(), gusto.getVaschetteDisponibili());
     }
 
     public void rifornisciIngredienteMagazzino(String nomeIngrediente, double quantitaAggiunta)

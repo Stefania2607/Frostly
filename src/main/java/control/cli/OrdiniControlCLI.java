@@ -75,13 +75,49 @@ public class OrdiniControlCLI {
         System.out.println("-> Richiesta inviata!");
     }
 
+    public void gestisciOrdiniMaestro(String nomeOperatore) throws FrostlyException {
+        for (OrdineBean o : ordiniControl.visualizzaTuttiOrdini()) {
+            System.out.println(o.getCodiceOrdine() + " | " + o.getStato()
+                    + " | " + o.getEmailCliente()
+                    + " | EUR " + o.getPrezzoTotale()
+                    + " | " + o.getDescrizioneCompleta());
+        }
+        System.out.print("Azione [1 = Conferma ordine, 2 = Disdici ordine, INVIO = Indietro]: ");
+        String azione = scanner.nextLine().trim();
+        if (azione.isEmpty()) {
+            return;
+        }
+        System.out.print("Codice ordine: ");
+        String codice = scanner.nextLine().trim();
+        if (codice.isEmpty()) {
+            return;
+        }
+        if ("1".equals(azione)) {
+            ordiniControl.confermaOrdine(codice, nomeOperatore);
+            System.out.println("-> Ordine " + codice + " confermato!");
+        } else if ("2".equals(azione)) {
+            ordiniControl.disdiciOrdine(codice, nomeOperatore);
+            System.out.println("-> Ordine " + codice + " disdetto!");
+        } else {
+            System.out.println("[AVVISO] Azione non valida.");
+        }
+    }
+
     public void gestisciRichiesteGustoMaestro() throws FrostlyException {
         for (RichiestaGustoBean r : richiestaGustoControl.visualizzaTutteRichieste()) {
             System.out.println(r.getCodiceRichiesta() + " | '" + r.getNomeGustoProposto() + "' | Stato: " + r.getStato());
         }
-        System.out.print("Codice richiesta da approvare (o INVIO): ");
+        System.out.print("Azione [1 = Approva, 2 = Rifiuta, INVIO = Indietro]: ");
+        String azione = scanner.nextLine().trim();
+        if (azione.isEmpty()) {
+            return;
+        }
+        System.out.print("Codice richiesta: ");
         String cod = scanner.nextLine().trim();
-        if (!cod.isEmpty()) {
+        if (cod.isEmpty()) {
+            return;
+        }
+        if ("1".equals(azione)) {
             try {
                 richiestaGustoControl.approvaRichiestaGusto(cod, "Confermato da CLI");
                 System.out.println("-> Approvata!");
@@ -90,6 +126,16 @@ public class OrdiniControlCLI {
                 richiestaGustoControl.approvaConRifornimentoUrgente(cod, 5.0, "Pronto dopo rifornimento");
                 System.out.println("-> Rifornito e approvato!");
             }
+        } else if ("2".equals(azione)) {
+            System.out.print("Motivo rifiuto: ");
+            String motivo = scanner.nextLine().trim();
+            if (motivo.isEmpty()) {
+                motivo = "Rifiutata da CLI";
+            }
+            richiestaGustoControl.rifiutaRichiestaGusto(cod, motivo);
+            System.out.println("-> Rifiutata!");
+        } else {
+            System.out.println("[AVVISO] Azione non valida.");
         }
     }
 }

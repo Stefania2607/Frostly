@@ -15,17 +15,14 @@ import java.util.Scanner;
 public class LoginControlCLI {
 
     private final Scanner scanner;
-    private final LoginControl loginControl;
-    private final NotificaControl notificaControl;
 
     public LoginControlCLI(Scanner scanner) {
         this.scanner = scanner;
-        this.loginControl = new LoginControl();
-        this.notificaControl = new NotificaControl();
     }
 
     public LoginBean eseguiLogin() {
         try {
+            LoginControl loginControl = new LoginControl();
             System.out.print("Email: ");
             String email = scanner.nextLine().trim();
             System.out.print("Password: ");
@@ -43,6 +40,7 @@ public class LoginControlCLI {
 
     public void eseguiRegistrazione() {
         try {
+            LoginControl loginControl = new LoginControl();
             LoginBean regBean = new LoginBean();
             System.out.print("Nome: ");
             regBean.setNome(scanner.nextLine().trim());
@@ -63,6 +61,7 @@ public class LoginControlCLI {
 
     public void mostraNotifiche(String email) {
         try {
+            NotificaControl notificaControl = new NotificaControl();
             List<NotificaBean> notifiche = notificaControl.recuperaNotificheUtente(email);
             for (NotificaBean n : notifiche) {
                 System.out.println(" * [" + n.getTimestamp() + "] " + n.getTitolo() + ": " + n.getMessaggio());

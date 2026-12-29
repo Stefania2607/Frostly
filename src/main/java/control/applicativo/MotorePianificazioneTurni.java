@@ -752,6 +752,13 @@ public final class MotorePianificazioneTurni {
 
         proposta.setPostiRichiestiTotali(richiestiTot);
         proposta.setPostiCopertiTotali(copertiTot);
+        double percentualeCopertura;
+        if (richiestiTot <= 0) {
+            percentualeCopertura = 100.0;
+        } else {
+            percentualeCopertura = Math.min(100.0, Math.round((copertiTot * 1000.0) / richiestiTot) / 10.0);
+        }
+        proposta.setPercentualeCopertura(percentualeCopertura);
         proposta.setTurniScoperti(turniScoperti);
 
         // Diff rispetto ai turni originali della settimana
@@ -853,24 +860,6 @@ public final class MotorePianificazioneTurni {
             }
         }
         return out;
-    }
-
-    private static int contaCandidatiBase(SlotSettimana slot, List<Dipendente> eleggibili) {
-        int c = 0;
-        for (Dipendente d : eleggibili) {
-            if (d.getDisponibilita().verificaCompatibilita(slot.data(), slot.oraInizio(), slot.oraFine()) == null) {
-                c++;
-            }
-        }
-        return c;
-    }
-
-    private static int sommaMinimiMansioni(FabbisognoTurno fab) {
-        int s = 0;
-        for (MansioneDipendente m : MansioneDipendente.values()) {
-            s += fab.getMinimoMansione(m);
-        }
-        return s;
     }
 
     private static int contaAssegnatiInSlot(List<AssegnazioneInterna> assegnazioni, SlotSettimana slot) {

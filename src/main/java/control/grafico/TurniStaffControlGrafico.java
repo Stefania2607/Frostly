@@ -9,7 +9,7 @@ import bean.TurnoBean;
 import control.applicativo.GestioneDipendentiApplicativo;
 import control.applicativo.GestioneEmergenzeControl;
 import control.applicativo.GestioneIndisponibilitaControl;
-import control.applicativo.GestioneTurniControl;
+import control.applicativo.GestioneTurniApplicativo;
 import frostly.exception.FrostlyException;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
@@ -190,7 +190,7 @@ public class TurniStaffControlGrafico {
             bean.setOraInizio(campoOraInizio != null ? campoOraInizio.getText() : "07:00");
             bean.setOraFine(campoOraFine != null ? campoOraFine.getText() : "14:00");
 
-            TurnoBean creato = new GestioneTurniControl().pubblicaNuovoTurno(bean);
+            TurnoBean creato = new GestioneTurniApplicativo().pubblicaNuovoTurno(bean);
             onEsito.accept("✅ Turno pubblicato con successo: " + creato.getCodiceTurno()
                     + " (" + giorno + " " + bean.getOraInizio() + "-" + bean.getOraFine() + ")", false);
             onRichiediAggiornamento.run();
@@ -236,7 +236,7 @@ public class TurniStaffControlGrafico {
                 (codice, approva, nota) -> valutaRichiestaIndisponibilita(indCtrl, codice, approva, nota));
     }
 
-    public void aggiornaListeTurni(GestioneTurniControl turniCtrl, String emailUtente) {
+    public void aggiornaListeTurni(GestioneTurniApplicativo turniCtrl, String emailUtente) {
         try {
             LocalDate domenicaSettimana = lunediSettimanaAttiva.plusDays(6);
             if (lblSettimanaAttiva != null) {
@@ -273,7 +273,7 @@ public class TurniStaffControlGrafico {
         }
     }
 
-    private void aggiornaPannelloDisponibilitaEKpi(GestioneTurniControl turniCtrl) throws FrostlyException {
+    private void aggiornaPannelloDisponibilitaEKpi(GestioneTurniApplicativo turniCtrl) throws FrostlyException {
         List<RiepilogoOreDipendenteBean> riepiloghi = turniCtrl.calcolaRiepiloghiOreSettimana(lunediSettimanaAttiva);
         DisponibilitaStaffView.popolaPannelloDisponibilita(
                 boxDisponibilitaStaff, riepiloghi, onConfiguraDipendente);
@@ -357,7 +357,7 @@ public class TurniStaffControlGrafico {
         List<TurnoBean> turniCella = TurniStaffView.filtraTurniPerCella(
                 tuttiTurni, indiceGiorno, dataGiorno, isSettimanaCorrente, indiceFascia, oraInizio, oraFine);
 
-        GestioneTurniControl turniCtrl = new GestioneTurniControl();
+        GestioneTurniApplicativo turniCtrl = new GestioneTurniApplicativo();
         GestioneEmergenzeControl emergenzeCtrl = new GestioneEmergenzeControl();
         List<String> dipendentiFormattati = new GestioneDipendentiApplicativo().getDipendentiFormattati();
         Window owner = getOwnerWindow();
@@ -378,7 +378,7 @@ public class TurniStaffControlGrafico {
                 (codEmergenza, notaRifiuto) -> rifiutaEmergenza(emergenzeCtrl, codEmergenza, notaRifiuto));
     }
 
-    private AnteprimaAssegnazioneBean calcolaAnteprimaAssegnazione(GestioneTurniControl turniCtrl,
+    private AnteprimaAssegnazioneBean calcolaAnteprimaAssegnazione(GestioneTurniApplicativo turniCtrl,
                                                               String emailSel,
                                                               LocalDate dataGiorno,
                                                               String oraInizio,
@@ -392,7 +392,7 @@ public class TurniStaffControlGrafico {
         }
     }
 
-    private void assegnaTurnoInCella(GestioneTurniControl turniCtrl,
+    private void assegnaTurnoInCella(GestioneTurniApplicativo turniCtrl,
                                      String emailDaAssegnare,
                                      String chiaveDataGiorno,
                                      String oraInizio,
@@ -419,7 +419,7 @@ public class TurniStaffControlGrafico {
         }
     }
 
-    private void aggiornaBloccoTurno(GestioneTurniControl turniCtrl,
+    private void aggiornaBloccoTurno(GestioneTurniApplicativo turniCtrl,
                                      String codiceTurnoBlocco,
                                      boolean nuovoStatoBlocco) {
         try {
@@ -437,7 +437,7 @@ public class TurniStaffControlGrafico {
         }
     }
 
-    private void rimuoviTurnoDalCalendario(GestioneTurniControl turniCtrl,
+    private void rimuoviTurnoDalCalendario(GestioneTurniApplicativo turniCtrl,
                                            String codiceTurnoDaRimuovere) {
         try {
             turniCtrl.eliminaTurno(codiceTurnoDaRimuovere);
@@ -509,7 +509,7 @@ public class TurniStaffControlGrafico {
         }
     }
 
-    private void aggiornaTurniPersonali(GestioneTurniControl turniCtrl, String emailUtente)
+    private void aggiornaTurniPersonali(GestioneTurniApplicativo turniCtrl, String emailUtente)
             throws FrostlyException {
         List<TurnoBean> turniMiei = turniCtrl.visualizzaTurniDipendente(emailUtente);
         ordinaTurni(turniMiei);

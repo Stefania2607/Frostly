@@ -81,14 +81,6 @@ public class OrdineCliente {
         return prezzoTotale;
     }
 
-    public void annullaPerEsaurimento() {
-        this.stato = StatoRichiesta.RIFIUTATA;
-    }
-
-    public void completaRitiro() {
-        this.stato = StatoRichiesta.COMPLETATA;
-    }
-
     public String getCodiceOrdine() {
         return codiceOrdine;
     }

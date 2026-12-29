@@ -33,11 +33,6 @@ public class Gusto {
         }
     }
 
-    public void segnaEsaurito() {
-        this.vaschetteDisponibili = 0;
-        this.disponibileOggi = false;
-    }
-
     public String getNome() {
         return nome;
     }

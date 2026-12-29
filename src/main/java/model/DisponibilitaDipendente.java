@@ -50,18 +50,10 @@ public class DisponibilitaDipendente {
         return disponibilitaGiorni.getOrDefault(giorno, TUTTO_IL_GIORNO);
     }
 
-    public Map<DayOfWeek, String> getMappaGiorni() {
-        return Collections.unmodifiableMap(disponibilitaGiorni);
-    }
-
     public void aggiungiDataIndisponibile(LocalDate data) {
         if (data != null) {
             dateNonDisponibili.add(data);
         }
-    }
-
-    public void rimuoviDataIndisponibile(LocalDate data) {
-        dateNonDisponibili.remove(data);
     }
 
     public Set<LocalDate> getDateNonDisponibili() {
@@ -72,10 +64,6 @@ public class DisponibilitaDipendente {
         if (data != null) {
             feriePermessi.add(data);
         }
-    }
-
-    public void rimuoviFeriePermesso(LocalDate data) {
-        feriePermessi.remove(data);
     }
 
     public Set<LocalDate> getFeriePermessi() {
@@ -91,10 +79,6 @@ public class DisponibilitaDipendente {
         } else {
             preferenzeGiorni.put(giorno, normalizzaFascia(fasciaPreferita));
         }
-    }
-
-    public String getPreferenzaGiorno(DayOfWeek giorno) {
-        return preferenzeGiorni.get(giorno);
     }
 
     public Map<DayOfWeek, String> getPreferenzeGiorni() {

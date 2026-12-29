@@ -205,14 +205,23 @@ public final class CalcolatoreOreSettimanali {
             }
 
             Integer maxTurni = d.getMaxTurniSettimanali();
-            if (maxTurni != null && maxTurni > 0 && nTurni > maxTurni) {
+            boolean oltreMaxTurni = maxTurni != null && maxTurni > 0 && nTurni > maxTurni;
+            if (oltreMaxTurni) {
                 stato = StatoMonteOre.OLTRE_MASSIMO;
                 messaggio = "Oltre max turni (" + nTurni + "/" + maxTurni + ")";
             }
 
+            String nomeCompleto = d.getNome() + " " + d.getCognome();
+            boolean configurato = cfg != null && cfg.isConfigurato();
+            double scostamentoOre = calcolaScostamentoOre(ore, cfg, configurato);
+            boolean fuoriTolleranza = isFuoriTolleranza(ore, cfg, configurato);
+            String iniziali = calcolaIniziali(nomeCompleto);
+            String etichettaObiettivo = cfg != null ? cfg.getEtichettaObiettivo() : "Non configurato";
+            String riepilogoDisp = disp != null ? disp.getRiepilogoSintetico() : "Sempre disponibile";
+
             risultati.add(new RiepilogoOreDipendenteBean(
                     d.getEmail(),
-                    d.getNome() + " " + d.getCognome(),
+                    nomeCompleto,
                     ore,
                     cfg,
                     disp,
@@ -220,9 +229,58 @@ public final class CalcolatoreOreSettimanali {
                     messaggio,
                     progresso,
                     nTurni,
-                    maxTurni));
+                    maxTurni,
+                    oltreMaxTurni,
+                    scostamentoOre,
+                    fuoriTolleranza,
+                    iniziali,
+                    configurato,
+                    etichettaObiettivo,
+                    riepilogoDisp));
         }
         return risultati;
+    }
+
+    private static double calcolaScostamentoOre(double oreAssegnate,
+                                                ConfigurazioneOreDipendente cfg,
+                                                boolean configurato) {
+        if (!configurato) {
+            return 0.0;
+        }
+        if (oreAssegnate > cfg.getOreMassime() + EPSILON) {
+            return ConfigurazioneOreDipendente.arrotonda(oreAssegnate - cfg.getOreMassime());
+        }
+        if (oreAssegnate + EPSILON < cfg.getOreMinime()) {
+            return ConfigurazioneOreDipendente.arrotonda(oreAssegnate - cfg.getOreMinime());
+        }
+        return 0.0;
+    }
+
+    private static boolean isFuoriTolleranza(double oreAssegnate,
+                                             ConfigurazioneOreDipendente cfg,
+                                             boolean configurato) {
+        if (!configurato) {
+            return false;
+        }
+        return oreAssegnate > cfg.getMassimoConTolleranza() + EPSILON
+                || oreAssegnate + EPSILON < cfg.getMinimoConTolleranza();
+    }
+
+    private static String calcolaIniziali(String nomeCompleto) {
+        if (nomeCompleto == null || nomeCompleto.isBlank()) {
+            return "ST";
+        }
+        String[] parti = nomeCompleto.trim().split("\\s+");
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < Math.min(2, parti.length); i++) {
+            if (!parti[i].isEmpty()) {
+                sb.append(Character.toUpperCase(parti[i].charAt(0)));
+            }
+        }
+        if (sb.length() > 0) {
+            return sb.toString();
+        }
+        return "ST";
     }
 
     /**

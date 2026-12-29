@@ -35,8 +35,8 @@ public class VaschettaItemBean {
         this.conGranellaBronte = conGranellaBronte;
         this.descrizione = descrizione;
         this.prezzoUnitario = prezzoUnitario;
-        this.quantita = Math.max(1, quantita);
-        this.prezzo = Math.round(prezzoUnitario * this.quantita * 100.0) / 100.0;
+        this.quantita = quantita;
+        this.prezzo = prezzoUnitario;
     }
 
     public int getQuantita() {
@@ -44,34 +44,15 @@ public class VaschettaItemBean {
     }
 
     public void setQuantita(int quantita) {
-        this.quantita = Math.max(0, quantita);
-        this.prezzo = Math.round(getPrezzoUnitario() * this.quantita * 100.0) / 100.0;
+        this.quantita = quantita;
     }
 
     public double getPrezzoUnitario() {
-        if (prezzoUnitario > 0.0) return prezzoUnitario;
-        return quantita > 0 ? (prezzo / quantita) : prezzo;
+        return prezzoUnitario;
     }
 
     public void setPrezzoUnitario(double prezzoUnitario) {
         this.prezzoUnitario = prezzoUnitario;
-        this.prezzo = Math.round(this.prezzoUnitario * this.quantita * 100.0) / 100.0;
-    }
-
-    public void incrementaQuantita() {
-        this.quantita++;
-        this.prezzo = Math.round(getPrezzoUnitario() * this.quantita * 100.0) / 100.0;
-    }
-
-    public void decrementaQuantita() {
-        if (this.quantita > 0) {
-            this.quantita--;
-            this.prezzo = Math.round(getPrezzoUnitario() * this.quantita * 100.0) / 100.0;
-        }
-    }
-
-    public VaschettaItemBean creaCopiaSingola() {
-        return new VaschettaItemBean(pesoKg, gusti, conPanna, conGranellaBronte, descrizione, getPrezzoUnitario(), 1);
     }
 
     public double ottieniPesoKg() {

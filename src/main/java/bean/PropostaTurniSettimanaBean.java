@@ -29,6 +29,7 @@ public class PropostaTurniSettimanaBean {
     // ** Attributi relativi alla copertura ** //
     private int postiRichiestiTotali; //Numero complessivo di posti di lavoro da coprire nella settimana.
     private int postiCopertiTotali;  //Numero di posti effettivamente coperti dalla proposta
+    private double percentualeCopertura = 100.0;
 
     // ** Attributi relativi alle modifiche ** //
     private int turniAggiunti;
@@ -40,13 +41,6 @@ public class PropostaTurniSettimanaBean {
     private List<String> avvisi = new ArrayList<>();
     private List<String> suggerimenti = new ArrayList<>();
     private List<String> dipendentiEsclusiNonConfigurati = new ArrayList<>();
-
-    // ** Attributi relativi alle fasce ** //
-    // Tutte le fasce orarie di turni richiedono un minimo numero di personale.
-    // Servono a distinguere tre situazioni in cui ci si può trovare.
-    private int fasceCompletamenteCoperte;
-    private int fasceParzialmenteScoperte;
-    private int fasceSenzaPersonale;
 
     private boolean haViolazioniInderogabili;
 
@@ -139,10 +133,11 @@ public class PropostaTurniSettimanaBean {
     }
 
     public double getPercentualeCopertura() {
-        if (postiRichiestiTotali <= 0) {
-            return 100.0;
-        }
-        return Math.min(100.0, Math.round((postiCopertiTotali * 1000.0) / postiRichiestiTotali) / 10.0);
+        return percentualeCopertura;
+    }
+
+    public void setPercentualeCopertura(double percentualeCopertura) {
+        this.percentualeCopertura = percentualeCopertura;
     }
 
     public int getTurniAggiunti() {
@@ -215,30 +210,6 @@ public class PropostaTurniSettimanaBean {
         } else {
             this.dipendentiEsclusiNonConfigurati = new ArrayList<>();
         }
-    }
-
-    public int getFasceCompletamenteCoperte() {
-        return fasceCompletamenteCoperte;
-    }
-
-    public void setFasceCompletamenteCoperte(int fasceCompletamenteCoperte) {
-        this.fasceCompletamenteCoperte = fasceCompletamenteCoperte;
-    }
-
-    public int getFasceParzialmenteScoperte() {
-        return fasceParzialmenteScoperte;
-    }
-
-    public void setFasceParzialmenteScoperte(int fasceParzialmenteScoperte) {
-        this.fasceParzialmenteScoperte = fasceParzialmenteScoperte;
-    }
-
-    public int getFasceSenzaPersonale() {
-        return fasceSenzaPersonale;
-    }
-
-    public void setFasceSenzaPersonale(int fasceSenzaPersonale) {
-        this.fasceSenzaPersonale = fasceSenzaPersonale;
     }
 
     public boolean isHaViolazioniInderogabili() {

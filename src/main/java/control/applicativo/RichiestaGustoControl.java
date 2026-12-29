@@ -13,14 +13,15 @@ import java.util.ArrayList;
 import java.util.List;
 import model.Cliente;
 import model.Ingrediente;
+import model.Observer;
 import model.RichiestaGustoPersonalizzato;
 
 /**
  * Controller applicativo STATELESS per il Caso d'Uso UC3:
  * Richiesta Gusto Personalizzato da parte del Cliente e valutazione/produzione
  * da parte del Maestro Gelataio.
- * Collega il ConcreteObserver (NotificaRichiestaGustoObserver) al ConcreteSubject
- * (RichiestaGustoPersonalizzato) secondo il Design Pattern GoF Observer.
+ * Collega i ConcreteObserver specializzati (sottoclassi di {@link AbstractNotificaRichiestaObserver})
+ * al ConcreteSubject (RichiestaGustoPersonalizzato) sfruttando il polimorfismo del pattern GoF Observer.
  */
 public class RichiestaGustoControl {
 
@@ -62,7 +63,7 @@ public class RichiestaGustoControl {
                 beanInput.getDataRitiroDesiderata(),
                 beanInput.getNoteCliente() != null ? beanInput.getNoteCliente() : "");
 
-        NotificaRichiestaGustoObserver observer = creaNotificaObserver(nuovaRichiesta, false);
+        Observer observer = new NotificaNuovaRichiestaObserver(nuovaRichiesta, notificaDAO, getEmailMaestro());
         nuovaRichiesta.attach(observer);
         try {
             richiestaGustoDAO.salvaRichiestaGusto(nuovaRichiesta);
@@ -84,14 +85,17 @@ public class RichiestaGustoControl {
         // Consuma la quantita' dall'Entity Ingrediente (puo' lanciare IngredienteEsauritoException!)
         ing.consuma(fabbisogno);
 
-        NotificaRichiestaGustoObserver observer = creaNotificaObserver(richiesta, true);
-        richiesta.attach(observer);
+        Observer notificaCliente = new NotificaApprovazioneRichiestaObserver(richiesta, notificaDAO);
+        Observer allertaMagazzino = new AllertaMagazzinoSottoSogliaObserver(richiesta, notificaDAO, getEmailMaestro());
+        richiesta.attach(notificaCliente);
+        richiesta.attach(allertaMagazzino);
         try {
             richiesta.approva(messaggioPerCliente);
             ingredienteDAO.aggiornaIngrediente(ing);
             richiestaGustoDAO.salvaRichiestaGusto(richiesta);
         } finally {
-            richiesta.detach(observer);
+            richiesta.detach(allertaMagazzino);
+            richiesta.detach(notificaCliente);
         }
 
         return convertiInBean(richiesta);
@@ -113,14 +117,14 @@ public class RichiestaGustoControl {
         ing.consuma(fabbisogno);
 
         String nota = "Approvato dopo rifornimento urgente ingrediente. Pronto per: " + nuovaDataStimata;
-        NotificaRichiestaGustoObserver observer = creaNotificaObserver(richiesta, false);
-        richiesta.attach(observer);
+        Observer notificaCliente = new NotificaApprovazioneRichiestaObserver(richiesta, notificaDAO);
+        richiesta.attach(notificaCliente);
         try {
             richiesta.approva(nota);
             ingredienteDAO.aggiornaIngrediente(ing);
             richiestaGustoDAO.salvaRichiestaGusto(richiesta);
         } finally {
-            richiesta.detach(observer);
+            richiesta.detach(notificaCliente);
         }
 
         return convertiInBean(richiesta);
@@ -130,22 +134,20 @@ public class RichiestaGustoControl {
             throws FrostlyException {
         RichiestaGustoPersonalizzato richiesta = trovaRichiestaEntity(codiceRichiesta);
 
-        NotificaRichiestaGustoObserver observer = creaNotificaObserver(richiesta, false);
-        richiesta.attach(observer);
+        Observer notificaCliente = new NotificaRifiutoRichiestaObserver(richiesta, notificaDAO);
+        richiesta.attach(notificaCliente);
         try {
             richiesta.rifiuta(motivoRifiuto);
             richiestaGustoDAO.salvaRichiestaGusto(richiesta);
         } finally {
-            richiesta.detach(observer);
+            richiesta.detach(notificaCliente);
         }
 
         return convertiInBean(richiesta);
     }
 
-    private NotificaRichiestaGustoObserver creaNotificaObserver(RichiestaGustoPersonalizzato richiesta,
-                                                                boolean controllaSottoSoglia) {
-        String emailMaestro = utenteDAO.getMaestroGelataio().getEmail();
-        return new NotificaRichiestaGustoObserver(richiesta, notificaDAO, emailMaestro, controllaSottoSoglia);
+    private String getEmailMaestro() {
+        return utenteDAO.getMaestroGelataio().getEmail();
     }
 
     public List<RichiestaGustoBean> visualizzaTutteRichieste() {

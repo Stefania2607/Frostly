@@ -2,6 +2,7 @@ package control.grafico;
 
 import bean.LoginBean;
 import control.applicativo.LoginControl;
+import control.cli.GenerazioneTurniCLI;
 import control.cli.LoginControlCLI;
 import control.cli.OrdiniControlCLI;
 import control.cli.TurniEmergenzeControlCLI;
@@ -79,21 +80,26 @@ public class FrostlyCLI {
 
     private void menuMaestro(String email, LoginControlCLI loginCLI) {
         TurniEmergenzeControlCLI turniCLI = new TurniEmergenzeControlCLI(scanner);
+        GenerazioneTurniCLI generazioneCLI = new GenerazioneTurniCLI(scanner);
         OrdiniControlCLI ordiniCLI = new OrdiniControlCLI(scanner);
         boolean attivo = true;
         while (attivo) {
-            System.out.println("\n[MAESTRO] 1) Turni  2) Emergenze  3) Richieste Gusti  4) Magazzino  5) Notifiche  0) Logout");
+            System.out.println("\n[MAESTRO] 1) Turni manuali  2) Genera turni automatici  3) Emergenze  4) Ordini  5) Richieste Gusti  6) Magazzino  7) Notifiche  0) Logout");
             String s = scanner.nextLine().trim();
             try {
                 if ("1".equals(s)) {
                     turniCLI.gestisciTurniMaestro();
                 } else if ("2".equals(s)) {
-                    turniCLI.gestisciEmergenzeMaestro();
+                    generazioneCLI.avviaMenuGenerazioneTurni();
                 } else if ("3".equals(s)) {
-                    ordiniCLI.gestisciRichiesteGustoMaestro();
+                    turniCLI.gestisciEmergenzeMaestro();
                 } else if ("4".equals(s)) {
-                    turniCLI.mostraMagazzino();
+                    ordiniCLI.gestisciOrdiniMaestro(SessionManager.getInstance().getNomeUtenteLoggato());
                 } else if ("5".equals(s)) {
+                    ordiniCLI.gestisciRichiesteGustoMaestro();
+                } else if ("6".equals(s)) {
+                    turniCLI.mostraMagazzino();
+                } else if ("7".equals(s)) {
                     loginCLI.mostraNotifiche(email);
                 } else if ("0".equals(s)) {
                     SessionManager.getInstance().logout();

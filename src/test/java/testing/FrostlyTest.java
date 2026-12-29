@@ -8,7 +8,7 @@ import bean.TurnoBean;
 import bean.VaschettaItemBean;
 import control.applicativo.GestioneDipendentiApplicativo;
 import control.applicativo.GestioneMenuControl;
-import control.applicativo.GestioneTurniControl;
+import control.applicativo.GestioneTurniApplicativo;
 import control.applicativo.LoginControl;
 import control.applicativo.MagazzinoControl;
 import control.applicativo.NotificaControl;
@@ -127,7 +127,7 @@ class FrostlyTest {
      */
     @Test
     void testConflittoTurnoSollevaTurnoNonDisponibileException() {
-        GestioneTurniControl control = new GestioneTurniControl();
+        GestioneTurniApplicativo control = new GestioneTurniApplicativo();
 
         assertThrows(TurnoNonDisponibileException.class, () -> {
             TurnoBean turnoInConflitto = new TurnoBean();
@@ -385,7 +385,7 @@ class FrostlyTest {
      */
     @Test
     void testRobustezzaTurniSenzaDipendente() throws FrostlyException {
-        GestioneTurniControl turniCtrl = new GestioneTurniControl();
+        GestioneTurniApplicativo turniCtrl = new GestioneTurniApplicativo();
         List<TurnoBean> turni = turniCtrl.visualizzaTuttiTurni();
         assertNotNull(turni);
 

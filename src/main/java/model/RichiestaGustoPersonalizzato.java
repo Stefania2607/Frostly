@@ -49,12 +49,6 @@ public class RichiestaGustoPersonalizzato extends Subject {
         notifyObservers();
     }
 
-    public void segnaComePronta(String dettaglioRitiro) {
-        this.stato = StatoRichiesta.COMPLETATA;
-        this.rispostaMaestro = dettaglioRitiro;
-        notifyObservers();
-    }
-
     public String getCodiceRichiesta() {
         return codiceRichiesta;
     }

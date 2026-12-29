@@ -206,10 +206,6 @@ public class GelateriaControlGrafico {
         });
     }
 
-    public CarrelloBean getCarrello() {
-        return carrello;
-    }
-
     private List<String> categorieMenuDisponibili() {
         Set<String> presenti = new LinkedHashSet<>();
         for (GustoBean g : tuttiProdottiMenu) {

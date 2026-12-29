@@ -18,20 +18,13 @@ import dao.memoria.PagamentoDAOMemory;
 import dao.memoria.RecensioneDAOMemory;
 import dao.memoria.RichiestaGustoDAOMemory;
 import dao.memoria.UtenteDAOMemory;
+import frostly.exception.DatiNonValidiException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Properties;
 import util.ModalitaEsecuzione;
 import util.SessionManager;
 
-/**
- * Punto di accesso centralizzato per l'istanziazione dei DAO dedicati per entita'.
- * - Per {@link TurnoDAO} (3 implementazioni: In-Memory, MySQL JDBC, File System CSV)
- *   delega la creazione a {@link TurnoDAOFactory} (pattern Factory Method, variante
- *   parametrizzata come nell'esempio del corso ISPW).
- * - Per gli altri DAO (2 implementazioni: DEMO In-Memory / FULL DBMS)
- *   fornisce metodi statici in stile Simple Factory.
- */
 public final class DAOFactory {
 
     private static boolean usaFileSystemPerTurni = caricaPreferenzaFileSystem();
@@ -70,14 +63,21 @@ public final class DAOFactory {
     }
 
     public static TurnoDAO getTurnoDAO() {
-        TurnoDAOFactory factory = new TurnoDAOFactory();
+        int tipo;
         if (isModalitaDemo()) {
-            return factory.creaTurnoDAOMemory();
+            tipo = TurnoDAOFactory.TIPO_MEMORY;
+        } else if (usaFileSystemPerTurni) {
+            tipo = TurnoDAOFactory.TIPO_FILESYSTEM;
+        } else {
+            tipo = TurnoDAOFactory.TIPO_DBMS;
         }
-        if (usaFileSystemPerTurni) {
-            return factory.creaTurnoDAOFileSystem();
+
+        TurnoDAOFactory factory = new TurnoDAOFactory();
+        try {
+            return factory.creaTurnoDAO(tipo);
+        } catch (DatiNonValidiException e) {
+            return factory.creaTurnoDAO();
         }
-        return factory.creaTurnoDAODbms();
     }
 
     public static EmergenzaDAO getEmergenzaDAO() {

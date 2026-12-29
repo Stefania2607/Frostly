@@ -10,18 +10,12 @@ public class Notifica {
     private String titolo;
     private String messaggio;
     private String timestamp;
-    private boolean letta;
 
     public Notifica(String emailDestinatario, String titolo, String messaggio, String timestamp) {
         this.emailDestinatario = emailDestinatario;
         this.titolo = titolo;
         this.messaggio = messaggio;
         this.timestamp = timestamp;
-        this.letta = false;
-    }
-
-    public void segnaComeLetta() {
-        this.letta = true;
     }
 
     public String getEmailDestinatario() {
@@ -38,9 +32,5 @@ public class Notifica {
 
     public String getTimestamp() {
         return timestamp;
-    }
-
-    public boolean isLetta() {
-        return letta;
     }
 }

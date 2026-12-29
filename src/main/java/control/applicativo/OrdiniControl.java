@@ -82,13 +82,13 @@ public class OrdiniControl {
 
     public OrdiniControl(OrdineDAO ordineDAO, GustoDAO gustoDAO, UtenteDAO utenteDAO, NotificaDAO notificaDAO) {
         this(ordineDAO, gustoDAO, utenteDAO, notificaDAO,
-                new MagazzinoControl(DAOFactory.getIngredienteDAO(), gustoDAO));
+                new MagazzinoControl(DAOFactory.getIngredienteDAO()));
     }
 
     public OrdiniControl(OrdineDAO ordineDAO, GustoDAO gustoDAO, UtenteDAO utenteDAO,
                          NotificaDAO notificaDAO, IngredienteDAO ingredienteDAO) {
         this(ordineDAO, gustoDAO, utenteDAO, notificaDAO,
-                new MagazzinoControl(ingredienteDAO, gustoDAO));
+                new MagazzinoControl(ingredienteDAO));
     }
 
     public OrdiniControl(OrdineDAO ordineDAO, GustoDAO gustoDAO, UtenteDAO utenteDAO,

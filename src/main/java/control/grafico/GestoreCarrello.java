@@ -27,7 +27,8 @@ public final class GestoreCarrello {
                 if (esistente.ottieniPesoKg() <= 0.0
                         && esistente.ottieniDescrizione().equalsIgnoreCase(articolo.ottieniDescrizione())
                         && Math.abs(esistente.getPrezzoUnitario() - articolo.getPrezzoUnitario()) < 0.001) {
-                    esistente.incrementaQuantita();
+                    esistente.setQuantita(esistente.getQuantita() + 1);
+                    aggiornaPrezzoTotaleArticolo(esistente);
                     return;
                 }
             }
@@ -39,7 +40,9 @@ public final class GestoreCarrello {
         if (carrello == null) return;
         List<VaschettaItemBean> articoli = carrello.getArticoli();
         if (indice >= 0 && indice < articoli.size()) {
-            articoli.get(indice).incrementaQuantita();
+            VaschettaItemBean item = articoli.get(indice);
+            item.setQuantita(item.getQuantita() + 1);
+            aggiornaPrezzoTotaleArticolo(item);
         }
     }
 
@@ -48,11 +51,35 @@ public final class GestoreCarrello {
         List<VaschettaItemBean> articoli = carrello.getArticoli();
         if (indice >= 0 && indice < articoli.size()) {
             VaschettaItemBean item = articoli.get(indice);
-            item.decrementaQuantita();
+            if (item.getQuantita() > 0) {
+                item.setQuantita(item.getQuantita() - 1);
+                aggiornaPrezzoTotaleArticolo(item);
+            }
             if (item.getQuantita() <= 0) {
                 articoli.remove(indice);
             }
         }
+    }
+
+    private static void aggiornaPrezzoTotaleArticolo(VaschettaItemBean item) {
+        double unitario = item.getPrezzoUnitario();
+        if (unitario <= 0.0 && item.getQuantita() > 0) {
+            unitario = item.ottieniPrezzo() / item.getQuantita();
+            item.setPrezzoUnitario(unitario);
+        }
+        double totale = Math.round(unitario * item.getQuantita() * 100.0) / 100.0;
+        item.impostaPrezzo(totale);
+    }
+
+    private static VaschettaItemBean creaCopiaSingola(VaschettaItemBean item) {
+        return new VaschettaItemBean(
+                item.ottieniPesoKg(),
+                item.ottieniGusti(),
+                item.haPanna(),
+                item.haGranellaBronte(),
+                item.ottieniDescrizione(),
+                item.getPrezzoUnitario(),
+                1);
     }
 
     public static void rimuoviArticolo(CarrelloBean carrello, int indice) {
@@ -185,7 +212,7 @@ public final class GestoreCarrello {
         ordineBean.setDataRitiro(riepilogoConsegna);
         for (VaschettaItemBean item : carrello.getArticoli()) {
             for (int q = 0; q < item.getQuantita(); q++) {
-                ordineBean.aggiungiVaschetta(item.creaCopiaSingola());
+                ordineBean.aggiungiVaschetta(creaCopiaSingola(item));
             }
         }
         return ordineBean;

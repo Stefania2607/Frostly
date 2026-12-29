@@ -5,7 +5,7 @@ import bean.DipendenteBean;
 import bean.LoginBean;
 import bean.TurnoBean;
 import control.applicativo.GestioneDipendentiApplicativo;
-import control.applicativo.GestioneTurniControl;
+import control.applicativo.GestioneTurniApplicativo;
 import frostly.exception.FrostlyException;
 import java.util.List;
 import java.util.function.BiConsumer;
@@ -268,7 +268,7 @@ public class GestioneDipendentiControlGrafico {
 
     private void confermaEliminaODisattiva(DipendenteBean dip) {
         try {
-            List<TurnoBean> turniStorici = new GestioneTurniControl().visualizzaTurniDipendente(dip.getEmail());
+            List<TurnoBean> turniStorici = new GestioneTurniApplicativo().visualizzaTurniDipendente(dip.getEmail());
             int nTurni = turniStorici != null ? turniStorici.size() : 0;
 
             GestioneDipendentiView.SceltaRimozione scelta =

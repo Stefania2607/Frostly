@@ -68,6 +68,12 @@ public final class DettaglioAvvisoResolver {
             }
         }
 
+        int totalePezzi = 0;
+        for (RigaArticoloOrdine r : out.getArticoli()) {
+            totalePezzi += r.getQuantita();
+        }
+        out.setTotalePezzi(totalePezzi);
+
         return out;
     }
 
@@ -288,7 +294,12 @@ public final class DettaglioAvvisoResolver {
             for (VaschettaItemBean v : gruppo) {
                 int q = Math.max(1, v.getQuantita());
                 quantitaTotale += q;
-                double p = v.ottieniPrezzo();
+                double p;
+                if (v.getPrezzoUnitario() > 0.0) {
+                    p = v.getPrezzoUnitario() * q;
+                } else {
+                    p = v.ottieniPrezzo();
+                }
                 if (p > 0.0) {
                     subtotale += p;
                 } else {
